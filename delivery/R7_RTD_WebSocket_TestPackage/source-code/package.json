@@ -1,0 +1,21 @@
+{
+  "name": "r7-wsrtd-test-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Тестовый RTD WebSocket-сервис для табличного редактора Р7-Офис.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js --log-level debug",
+    "probe": "node scripts/probe.js",
+    "grid:csv": "node scripts/generate-grid-csv.js",
+    "grid:xlsx": "node scripts/build-test-xlsx.mjs",
+    "test-service": "node src/server.js --log-level debug --max-variables 100000"
+  },
+  "dependencies": {
+    "ws": "^8.17.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

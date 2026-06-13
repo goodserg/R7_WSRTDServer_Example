@@ -1,0 +1,7 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "updateMs": 2000,
+  "maxVariables": 100000,
+  "logLevel": "debug"
+}
