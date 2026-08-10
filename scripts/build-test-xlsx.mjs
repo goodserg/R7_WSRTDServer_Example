@@ -119,13 +119,15 @@ async function main() {
 
   const { values, formulas } = makeGrid(options);
   const lastCol = columnName(options.cols + 1);
+  const warningLastCol = columnName(Math.min(options.cols + 1, 8));
   const lastRow = options.rows + 2;
   const dataRange = `A1:${lastCol}${lastRow}`;
 
   grid.getRange(dataRange).values = values;
   grid.getRange(dataRange).formulas = formulas;
-  grid.getRange(`A1:${lastCol}1`).merge();
-  grid.getRange(`A1:${lastCol}1`).format.font = { bold: true, size: 16, color: "#C00000" };
+  grid.getRange(`A1:${warningLastCol}1`).merge();
+  grid.getRange(`A1:${warningLastCol}1`).format.font = { bold: true, size: 16, color: "#C00000" };
+  grid.getRange(`A1:${warningLastCol}1`).format.rowHeightPx = 34;
   grid.getRange(`A1:${lastCol}1`).format.fill = "#FFF2CC";
   grid.getRange(`A2:${lastCol}2`).format.font.bold = true;
   grid.getRange(`A2:${lastCol}2`).format.fill = "#E8F0FE";

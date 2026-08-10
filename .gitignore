@@ -1,6 +1,7 @@
 node_modules/
 npm-debug.log*
 tmp-*.log
+delivery/R7_RTD_WebSocket_TestPackage_Linux_x64/
 
 # BEGIN Codex local project hygiene
 # Codex local project hygiene

@@ -116,10 +116,10 @@ function createLogger(level) {
   const activeLevel = LOG_LEVELS[level];
 
   return {
-    error: (...args) => activeLevel >= LOG_LEVELS.error && console.error("[error]", ...args),
-    warn: (...args) => activeLevel >= LOG_LEVELS.warn && console.warn("[warn]", ...args),
-    info: (...args) => activeLevel >= LOG_LEVELS.info && console.log("[info]", ...args),
-    debug: (...args) => activeLevel >= LOG_LEVELS.debug && console.log("[debug]", ...args),
+    error: (...args) => activeLevel >= LOG_LEVELS.error && console.error("[ошибка]", ...args),
+    warn: (...args) => activeLevel >= LOG_LEVELS.warn && console.warn("[предупреждение]", ...args),
+    info: (...args) => activeLevel >= LOG_LEVELS.info && console.log("[инфо]", ...args),
+    debug: (...args) => activeLevel >= LOG_LEVELS.debug && console.log("[отладка]", ...args),
   };
 }
 
@@ -348,7 +348,7 @@ class ClientSession {
     const datain = request?.data?.datain;
 
     if (!Array.isArray(datain)) {
-      throw new Error("data.datain must be an array");
+      throw new Error("Поле data.datain должно быть массивом");
     }
 
     return datain;
