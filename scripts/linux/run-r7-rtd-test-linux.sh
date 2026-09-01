@@ -184,6 +184,13 @@ log_file_tail() {
   fi
 }
 
+loaded_r7_settings_files() {
+  grep -hEo 'Read config file [^[:space:]]*R7RTD_settings\.json' \
+    "$EDITOR_OUT_LOG" "$EDITOR_ERR_LOG" 2>/dev/null \
+    | sed 's/^Read config file //' \
+    | sort -u
+}
+
 write_r7_diagnostics() {
   title "ДИАГНОСТИКА: Р7 НЕ ПОДКЛЮЧИЛСЯ К RTD-СЕРВИСУ"
   log "ДИАГНОСТИКА" "Система: $(uname -a)"
@@ -206,10 +213,10 @@ write_r7_diagnostics() {
   done < <(ps -u "$(id -u)" -o pid=,comm=,args= 2>/dev/null | awk 'tolower($0) ~ /desktopeditors|r7-office|r7rtd/ { print }')
 
   if command -v ss >/dev/null 2>&1; then
-    log "ДИАГНОСТИКА" "Слушающие TCP-порты 8765/8766:"
+    log "ДИАГНОСТИКА" "Слушающие TCP-порты RTD 1234/50251/8765/8766:"
     while IFS= read -r line; do
       [[ -n "$line" ]] && log "ДИАГНОСТИКА" "  $line"
-    done < <(ss -ltnp 2>/dev/null | awk 'NR == 1 || /:8765|:8766/')
+    done < <(ss -ltnp 2>/dev/null | awk 'NR == 1 || /:1234|:50251|:8765|:8766/')
   fi
 
   log "ДИАГНОСТИКА" "Найденные пользовательские файлы R7RTD_settings.json:"
@@ -221,9 +228,20 @@ write_r7_diagnostics() {
     while IFS= read -r line; do
       log "ДИАГНОСТИКА" "    $line"
     done < "$settings_file"
-  done < <(find "$HOME/.config" "$HOME/.local/share" -maxdepth 8 -type f -iname 'R7RTD_settings.json' -print 2>/dev/null | sort -u)
+  done < <(find "$HOME/.R7" "$HOME/.config" "$HOME/.local/share" -maxdepth 8 -type f -iname 'R7RTD_settings.json' -print 2>/dev/null | sort -u)
   if [[ $found_settings -eq 0 ]]; then
     log "ДИАГНОСТИКА" "  Файлы не найдены."
+  fi
+
+  log "ДИАГНОСТИКА" "Файлы настроек, фактически прочитанные модулем Р7:"
+  local found_loaded_settings=0
+  while IFS= read -r loaded_settings_file; do
+    [[ -z "$loaded_settings_file" ]] && continue
+    found_loaded_settings=1
+    log "ДИАГНОСТИКА" "  $loaded_settings_file"
+  done < <(loaded_r7_settings_files)
+  if [[ $found_loaded_settings -eq 0 ]]; then
+    log "ДИАГНОСТИКА" "  Путь не найден в журнале запуска редактора."
   fi
 
   log "ДИАГНОСТИКА" "Файлы установленного Р7, в имени которых есть RTD:"
@@ -392,8 +410,12 @@ else
   if [[ $CLIENT_STATUS -ne 0 ]]; then
     if [[ $CLIENT_STATUS -eq 20 ]]; then
       log "ОШИБКА" "Node-сервис работает, но редактор Р7 не подключился к нему по WebSocket."
-      log "ОШИБКА" "Наиболее вероятно, установленная Linux-сборка Р7 не содержит нативный модуль RTD/ДРВ."
-      log "ОШИБКА" "Сам тестовый пакет не может добавить отсутствующий нативный модуль в редактор."
+      if ps -u "$(id -u)" -o comm=,args= 2>/dev/null | grep -qi 'R7RTDServer'; then
+        log "ОШИБКА" "Процесс R7RTDServer запущен, поэтому нативный модуль найден."
+        log "ОШИБКА" "Проверьте ниже, какой R7RTD_settings.json модуль фактически прочитал и какие параметры указаны в командной строке R7RTDServer."
+      else
+        log "ОШИБКА" "Процесс R7RTDServer не найден. Возможны неподдерживаемая сборка Р7 или ошибка запуска нативного модуля."
+      fi
     elif [[ $CLIENT_STATUS -eq 21 ]]; then
       log "ОШИБКА" "Редактор открыл WebSocket, но не зарегистрировал формулы командой addVariables."
       log "ОШИБКА" "Проверьте поддержку функции RTD/ДРВ и пересчёт формул в этой сборке Р7."

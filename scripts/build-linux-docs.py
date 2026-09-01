@@ -96,7 +96,7 @@ def save_unpack_image(path: Path) -> None:
     draw.text((90, 150), "1", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 168), "Найдите ZIP-файл в папке «Загрузки»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (90, 260, 1510, 390), "#F8FAFC", "#CBD5E1")
-    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01.zip", font=font(25, bold=True), fill="#111827")
+    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01-r2.zip", font=font(25, bold=True), fill="#111827")
     draw.text((90, 455), "2", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 473), "Нажмите правой кнопкой и выберите «Распаковать»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (330, 580, 1260, 735), "#FFFFFF", "#94A3B8")
@@ -775,7 +775,7 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
             ["«Порт 8765 уже занят»", "Закройте старое окно теста. Если не помогло, перезагрузите компьютер и запустите пакет снова."],
             ["«Нет права на запуск Node.js»", "В терминале выполните: chmod +x service/runtime/node, затем снова запустите RUN_R7_RTD_TEST.sh."],
             ["Таблица не открылась", "Откройте r7-rtd-test-1000x100.xlsx вручную в Р7, не закрывая терминал."],
-            ["«Редактор Р7 ни разу не открыл WebSocket-соединение»", "Node.js исправен, но установленная Linux-сборка Р7, вероятнее всего, не содержит нативный модуль ДРВ/RTD. Пакет не может добавить его. Отправьте разработчику папку logs."],
+            ["«Редактор Р7 ни разу не открыл WebSocket-соединение»", "Node.js исправен, но внешний RTD-клиент Р7 не дошёл до сервиса. Проверьте в диагностике фактически прочитанный R7RTD_settings.json и параметры процесса R7RTDServer. Отправьте разработчику папку logs."],
             ["«WebSocket-соединение было, но команда addVariables не поступила»", "Редактор связался с сервисом, но не зарегистрировал формулы. Передайте разработчику папку logs и версию Р7."],
             ["Сервис завершился сразу", "Откройте самый новый service-*.err.log и передайте его разработчику вместе с run-*.log."],
         ],
@@ -875,8 +875,8 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_code(doc, "R7_RTD_NO_EDITOR=1 R7_RTD_AUTO_STOP=1 bash RUN_R7_RTD_TEST.sh")
     add_body(doc, "В этом режиме сценарий не закрывает и не открывает Р7, но выполняет конфигурирование, запуск Node.js, проверку /health и корректную остановку. Подключение редактора в этом режиме намеренно не проверяется.")
     add_heading(doc, "Конфигурация Р7 в Linux", 1)
-    add_body(doc, "Сценарий service/scripts/configure-r7-rtd-linux.js рекурсивно ищет R7RTD_settings.json в XDG_CONFIG_HOME и XDG_DATA_HOME, а также проверяет известные пути. Если файл не найден, создаются четыре пользовательских варианта для разных сборок Р7:")
-    add_code(doc, "~/.config/R7/editor/R7RTD_settings.json\n~/.config/r7-office/desktopeditors/R7RTD_settings.json\n~/.local/share/r7-office/editors/data/R7RTD_settings.json\n~/.local/share/r7-office/desktopeditors/data/R7RTD_settings.json")
+    add_body(doc, "Сценарий service/scripts/configure-r7-rtd-linux.js рекурсивно ищет R7RTD_settings.json в ~/.R7, XDG_CONFIG_HOME и XDG_DATA_HOME, а также проверяет известные пути. Путь ~/.R7/editor/R7RTD_settings.json создаётся обязательно: именно его читает подтверждённая сборка Р7 2026.3.1-3086. Обнаруженные XDG-варианты также обновляются. Если ни одного файла настроек нет, создаются все известные пользовательские варианты:")
+    add_code(doc, "~/.R7/editor/R7RTD_settings.json\n~/.config/R7/editor/R7RTD_settings.json\n~/.config/r7-office/desktopeditors/R7RTD_settings.json\n~/.local/share/r7-office/editors/data/R7RTD_settings.json\n~/.local/share/r7-office/desktopeditors/data/R7RTD_settings.json")
     add_table(
         doc,
         ["Поле", "Значение", "Назначение"],
@@ -914,9 +914,8 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_heading(doc, "HTTP-диагностика /status", 2)
     add_body(doc, "Локальная точка /status не заменяет WebSocket-протокол. Лаунчер использует её только для доказательства, что редактор действительно подключился и отправил addVariables.")
     add_code(doc, '{"connectionsTotal":1,"commandsTotal":3,"commandCounts":{"addVariables":1},"activeConnections":1,"trackedVariables":100000}')
-    add_body(doc, "wait-for-r7-client.js завершает работу кодом 20 без WebSocket-соединения, кодом 21 без addVariables и кодом 22 при недоступности /status. Код 0 означает подтверждённую регистрацию формул.")
+    add_body(doc, "Коды wait-for-r7-client.js: 0 — успех; 20 — нет WebSocket; 21 — нет addVariables; 22 — недоступен /status.")
 
-    page_break(doc)
     add_heading(doc, "Генерация и масштабирование", 1)
     add_body(doc, "Каждые updateMs миллисекунд сервис присваивает новое случайное числовое значение всем зарегистрированным переменным и помечает их изменившимися.")
     add_table(
@@ -959,7 +958,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             "Проверить, что /health отвечает JSON с ok=true.",
             "Проверить /status: connectionsTotal должен быть больше нуля, а commandCounts.addVariables — не меньше единицы.",
             "Проверить наличие строк «Клиент подключен» и addVariables в service-*.out.log.",
-            "Сопоставить порты в R7RTD_settings.json и логах лаунчера.",
+            "Найти в editor-*.out.log строку Read config file и сопоставить фактически прочитанный R7RTD_settings.json с параметрами процесса R7RTDServer.",
             "Проверить наличие нативного RTD/ДРВ-модуля в целевой Linux-сборке Р7.",
             "Зафиксировать время от открытия XLSX до первого addVariables и первого непустого getNewValues.",
         ],
@@ -983,7 +982,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_code(
         doc,
-        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01",
+        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01-r2",
     )
     add_heading(doc, "Сторонние компоненты", 2)
     add_body(doc, "Оригинальная лицензия Node.js включается как service/runtime/LICENSE-node.txt. Лицензия ws находится в service/node_modules/ws/LICENSE. Русское пояснение расположено в docs/THIRD_PARTY_LICENSES_RU.txt.")

@@ -10,10 +10,12 @@ const listenPort = Number(process.env.R7_RTD_LISTEN_PORT || 8766);
 const readTimeMs = Number(process.env.R7_RTD_READ_TIME_MS || 2000);
 const explicitPath = process.env.R7_RTD_SETTINGS_FILE;
 const home = os.homedir();
+const legacyConfigHome = path.join(home, ".R7");
 const xdgConfigHome = process.env.XDG_CONFIG_HOME || path.join(home, ".config");
 const xdgDataHome = process.env.XDG_DATA_HOME || path.join(home, ".local", "share");
 
 const defaultCandidates = [
+  path.join(legacyConfigHome, "editor", "R7RTD_settings.json"),
   path.join(xdgConfigHome, "R7", "editor", "R7RTD_settings.json"),
   path.join(xdgConfigHome, "r7", "editor", "R7RTD_settings.json"),
   path.join(xdgConfigHome, "r7-office", "desktopeditors", "R7RTD_settings.json"),
@@ -26,9 +28,10 @@ const defaultCandidates = [
 
 const fallbackCandidates = [
   defaultCandidates[0],
-  defaultCandidates[2],
-  defaultCandidates[5],
-  defaultCandidates[7],
+  defaultCandidates[1],
+  defaultCandidates[3],
+  defaultCandidates[6],
+  defaultCandidates[8],
 ];
 
 function discoverSettingsFiles(root, maxDepth = 7) {
@@ -114,6 +117,7 @@ function main() {
     console.log(`Используется путь из R7_RTD_SETTINGS_FILE: ${targets[0]}`);
   } else {
     const discovered = [
+      ...discoverSettingsFiles(legacyConfigHome),
       ...discoverSettingsFiles(xdgConfigHome),
       ...discoverSettingsFiles(xdgDataHome),
     ];

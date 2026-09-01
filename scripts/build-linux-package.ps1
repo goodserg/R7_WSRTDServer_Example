@@ -2,7 +2,7 @@
     [Parameter(Mandatory = $true)]
     [string]$NodeArchivePath,
     [string]$PythonPath = "python",
-    [string]$VersionDate = "2026-09-01"
+    [string]$VersionDate = "2026-09-01-r2"
 )
 
 $ErrorActionPreference = "Stop"

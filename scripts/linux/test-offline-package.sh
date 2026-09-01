@@ -16,6 +16,17 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$TEST_ROOT/home"
+mkdir -p "$TEST_ROOT/home/.R7/editor"
+cat > "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json" <<'JSON'
+{
+  "RTDserverHost": "localhost",
+  "RTDserverPort": 50251,
+  "ReadTime_ms": 3000,
+  "listenHost": "localhost",
+  "listenPort": 1234,
+  "useJSONtoRTD": false
+}
+JSON
 unzip -q "$ZIP_PATH" -d "$TEST_ROOT"
 cd "$TEST_ROOT"
 
@@ -26,10 +37,13 @@ printf 'Версия встроенного Node.js: %s\n' "$(service/runtime/no
 
 HOME="$TEST_ROOT/home" R7_RTD_NO_EDITOR=1 R7_RTD_AUTO_STOP=1 bash ./RUN_R7_RTD_TEST.sh
 
-test -f "$TEST_ROOT/home/.config/R7/editor/R7RTD_settings.json"
-test -f "$TEST_ROOT/home/.local/share/r7-office/editors/data/R7RTD_settings.json"
-grep -Fq '"listenPort": 8766' "$TEST_ROOT/home/.config/R7/editor/R7RTD_settings.json"
-grep -Fq '"ReadTime_ms": 2000' "$TEST_ROOT/home/.config/R7/editor/R7RTD_settings.json"
+test -f "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+grep -Fq '"RTDserverHost": "127.0.0.1"' "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+grep -Fq '"RTDserverPort": 8765' "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+grep -Fq '"listenPort": 8766' "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+grep -Fq '"ReadTime_ms": 2000' "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+grep -Fq '"useJSONtoRTD": true' "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json"
+find "$TEST_ROOT/home/.R7/editor" -maxdepth 1 -type f -name 'R7RTD_settings.json.bak-linux-*' | grep -q .
 
 cd service
 ./runtime/node src/server.js --config config.rtd.json \
