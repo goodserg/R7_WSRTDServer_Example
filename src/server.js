@@ -174,10 +174,11 @@ function makeError(uid, errCode, errParam = 0) {
 }
 
 class ClientSession {
-  constructor(ws, logger, options) {
+  constructor(ws, logger, options, telemetry) {
     this.ws = ws;
     this.logger = logger;
     this.options = options;
+    this.telemetry = telemetry;
     this.variables = new Map();
     this.hashes = new Set();
     this.dirtyHashes = new Set();
@@ -194,6 +195,12 @@ class ClientSession {
 
     if (!request || typeof request !== "object") {
       return makeError(null, 400, "invalid_request");
+    }
+
+    this.telemetry.commandsTotal += 1;
+    this.telemetry.lastCommandAt = nowTimestamp();
+    if (Object.prototype.hasOwnProperty.call(this.telemetry.commandCounts, request.cmd)) {
+      this.telemetry.commandCounts[request.cmd] += 1;
     }
 
     switch (request.cmd) {
@@ -365,10 +372,44 @@ class ClientSession {
 
 function startServer(options) {
   const logger = createLogger(options.logLevel);
+  const sessions = new Set();
+  const telemetry = {
+    startedAt: nowTimestamp(),
+    connectionsTotal: 0,
+    disconnectionsTotal: 0,
+    commandsTotal: 0,
+    commandCounts: {
+      addVariables: 0,
+      removeVariables: 0,
+      getNewValues: 0,
+      ping: 0,
+    },
+    lastConnectionAt: null,
+    lastCommandAt: null,
+  };
   const server = http.createServer((req, res) => {
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true, time: nowTimestamp() }));
+      return;
+    }
+
+    if (req.url === "/status") {
+      let trackedVariables = 0;
+      for (const session of sessions) {
+        trackedVariables += session.variables.size;
+      }
+
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          time: nowTimestamp(),
+          ...telemetry,
+          activeConnections: sessions.size,
+          trackedVariables,
+        }),
+      );
       return;
     }
 
@@ -377,7 +418,6 @@ function startServer(options) {
   });
 
   const wss = new WebSocketServer({ server });
-  const sessions = new Set();
 
   server.on("error", (error) => {
     logger.error(`Не удалось открыть порт ${options.host}:${options.port}`, error.message);
@@ -390,8 +430,10 @@ function startServer(options) {
   });
 
   wss.on("connection", (ws, req) => {
-    const session = new ClientSession(ws, logger, options);
+    const session = new ClientSession(ws, logger, options, telemetry);
     sessions.add(session);
+    telemetry.connectionsTotal += 1;
+    telemetry.lastConnectionAt = nowTimestamp();
     logger.info("Клиент подключен:", req.socket.remoteAddress);
 
     ws.on("message", (message) => {
@@ -406,6 +448,7 @@ function startServer(options) {
 
     ws.on("close", () => {
       sessions.delete(session);
+      telemetry.disconnectionsTotal += 1;
       logger.info("Клиент отключен");
     });
 

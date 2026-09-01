@@ -96,7 +96,7 @@ def save_unpack_image(path: Path) -> None:
     draw.text((90, 150), "1", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 168), "Найдите ZIP-файл в папке «Загрузки»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (90, 260, 1510, 390), "#F8FAFC", "#CBD5E1")
-    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-08-10.zip", font=font(25, bold=True), fill="#111827")
+    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01.zip", font=font(25, bold=True), fill="#111827")
     draw.text((90, 455), "2", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 473), "Нажмите правой кнопкой и выберите «Распаковать»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (330, 580, 1260, 735), "#FFFFFF", "#94A3B8")
@@ -137,7 +137,7 @@ def save_warning_image(path: Path) -> None:
     for value, color, bold in lines:
         draw.text((110, y), value, font=font(27, bold=bold, mono=True), fill=color)
         y += 70
-    draw.text((90, 858), "Это окно появляется только тогда, когда процессы Р7 действительно найдены.", font=font(24, bold=True), fill="#17324D")
+    draw.text((110, 790), "Это окно появляется только тогда, когда процессы Р7 действительно найдены.", font=font(22, bold=True), fill="#E5E7EB")
     image.save(path)
 
 
@@ -151,8 +151,9 @@ def save_success_image(path: Path) -> None:
         ("Порт 8765 свободен перед запуском сервиса.", "#CBD5E1"),
         ("Процесс сервиса запущен. PID: 24817", "#CBD5E1"),
         ("Сервис запущен и отвечает: http://127.0.0.1:8765/health", "#86EFAC"),
-        ("Проверка сервиса успешна. Открывается тестовая таблица.", "#86EFAC"),
-        ("ГОТОВО. Данные могут появляться примерно через 2 минуты.", "#FCD34D"),
+        ("Открывается таблица. Ожидается подключение Р7 до 120 секунд.", "#93C5FD"),
+        ("Р7 подключился: соединений 1, вызовов addVariables 1.", "#86EFAC"),
+        ("ГОТОВО. Р7 зарегистрировал формулы RTD/ДРВ.", "#86EFAC"),
     ]
     y = 165
     for value, color in lines:
@@ -195,18 +196,20 @@ def save_sheet_image(path: Path) -> None:
 def save_logs_image(path: Path) -> None:
     image, draw = draw_window("Папка logs: что отправить разработчику")
     rows = [
-        ("run-20260810-143000.log", "Все этапы запуска, проверки и открытия таблицы"),
-        ("service-20260810-143000.out.log", "Обычные сообщения Node.js-сервиса"),
-        ("service-20260810-143000.err.log", "Ошибки сервиса, если они появились"),
+        ("run-20260901-143000.log", "Все этапы запуска и итоговая диагностика"),
+        ("service-20260901-143000.out.log", "Обычные сообщения Node.js-сервиса"),
+        ("service-20260901-143000.err.log", "Ошибки Node.js-сервиса"),
+        ("editor-20260901-143000.out.log", "Обычный вывод редактора Р7"),
+        ("editor-20260901-143000.err.log", "Ошибки запуска редактора Р7"),
     ]
-    y = 205
+    y = 145
     for name, description in rows:
-        rounded_box(draw, (90, y, 1510, y + 120), "#F8FAFC", "#CBD5E1")
-        draw.text((125, y + 20), name, font=font(28, bold=True, mono=True), fill="#17324D")
-        draw.text((125, y + 70), description, font=font(24), fill="#475569")
-        y += 145
-    rounded_box(draw, (90, 680, 1510, 800), "#FFF4D6", "#D99A00")
-    draw.text((125, 710), "При ошибке отправьте разработчику всю папку logs.", font=font(31, bold=True), fill="#7A5A00")
+        rounded_box(draw, (90, y, 1510, y + 95), "#F8FAFC", "#CBD5E1")
+        draw.text((125, y + 12), name, font=font(24, bold=True, mono=True), fill="#17324D")
+        draw.text((125, y + 52), description, font=font(21), fill="#475569")
+        y += 112
+    rounded_box(draw, (90, 725, 1510, 820), "#FFF4D6", "#D99A00")
+    draw.text((125, 752), "При ошибке отправьте разработчику всю папку logs.", font=font(29, bold=True), fill="#7A5A00")
     image.save(path)
 
 
@@ -659,7 +662,7 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
         doc,
         "Пошаговая инструкция",
         "Запуск тестового RTD-сервиса в Linux",
-        "Автономный пакет для Р7-Офис. Версия от 10 августа 2026 года.",
+        "Автономный пакет для Р7-Офис. Версия от 1 сентября 2026 года.",
     )
     add_callout(doc, "Самое короткое объяснение: распакуйте архив, запустите RUN_R7_RTD_TEST.sh, дождитесь открытия таблицы.", "success")
     add_heading(doc, "Три действия", 1)
@@ -668,7 +671,7 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
         [
             "Распакуйте ZIP-архив в обычную папку.",
             "Запустите файл RUN_R7_RTD_TEST.sh.",
-            "Дождитесь сообщения об успешной проверке и открытия таблицы Р7.",
+            "Дождитесь открытия таблицы и сообщения, что Р7 зарегистрировал формулы.",
         ],
         ordered,
     )
@@ -715,24 +718,24 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
     add_callout(doc, "Закрытие требуется потому, что нативный RTD-модуль читает настройки при запуске редактора.", "info")
 
     page_break(doc)
-    add_heading(doc, "Дождитесь зелёного результата проверки", 1)
-    add_body(doc, "Главное окно запуска не открывает таблицу вслепую. Оно сначала проверяет порт, процесс Node.js и HTTP-ответ /health.")
-    add_picture(doc, images["success"], "Рисунок 5. Успешный запуск и проверка сервиса.")
+    add_heading(doc, "Дождитесь результата проверки", 1)
+    add_body(doc, "Сначала окно запуска проверяет порт, процесс Node.js и HTTP-ответ /health. Затем оно открывает таблицу и до двух минут ждёт настоящее WebSocket-подключение Р7 и регистрацию формул.")
+    add_picture(doc, images["success"], "Рисунок 5. Успех подтверждается только после подключения Р7.")
     add_heading(doc, "Что должно быть написано", 2)
     add_list(
         doc,
         [
-            "«Сервис запущен и отвечает».",
-            "«Проверка сервиса успешна».",
-            "«Открывается тестовая таблица».",
+            "«Сервис запущен и отвечает» — запустился Node.js.",
+            "«Р7 подключился: ... вызовов addVariables ...» — редактор связался с сервисом.",
+            "«Р7 подключился к RTD-сервису и зарегистрировал формулы» — тест соединения пройден.",
         ],
         bullets,
     )
-    add_callout(doc, "Если вместо этих строк показана ошибка, таблица автоматически не откроется. Перейдите к разделу «Если не получилось».", "warn")
+    add_callout(doc, "Открытая таблица сама по себе ещё не означает успех. Главный признак — строка о подключении Р7 и вызове addVariables.", "warn")
 
     page_break(doc)
     add_heading(doc, "Шаг 3. Проверьте данные в таблице", 1)
-    add_body(doc, "После успешной проверки скрипт открывает файл r7-rtd-test-1000x100.xlsx в Р7.")
+    add_body(doc, "После запуска Node.js скрипт открывает файл r7-rtd-test-1000x100.xlsx в Р7 и продолжает проверять соединение.")
     add_picture(doc, images["sheet"], "Рисунок 6. Первый лист сразу содержит формулы и тестовые значения.")
     add_list(
         doc,
@@ -759,7 +762,7 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
         ordered,
     )
     add_heading(doc, "Где лежат логи", 2)
-    add_body(doc, "При каждом запуске рядом с пакетом создаётся папка logs. В ней остаются отдельные файлы основного запуска, обычного вывода сервиса и ошибок.")
+    add_body(doc, "При каждом запуске рядом с пакетом создаётся папка logs. В ней остаются основной журнал и отдельные файлы вывода и ошибок сервиса и редактора.")
     add_picture(doc, images["logs"], "Рисунок 7. Файлы, которые нужны для диагностики.")
     add_callout(doc, "Если тест не прошёл, не переписывайте ошибку вручную. Отправьте разработчику всю папку logs.", "warn")
 
@@ -772,7 +775,8 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
             ["«Порт 8765 уже занят»", "Закройте старое окно теста. Если не помогло, перезагрузите компьютер и запустите пакет снова."],
             ["«Нет права на запуск Node.js»", "В терминале выполните: chmod +x service/runtime/node, затем снова запустите RUN_R7_RTD_TEST.sh."],
             ["Таблица не открылась", "Откройте r7-rtd-test-1000x100.xlsx вручную в Р7, не закрывая терминал."],
-            ["Таблица открылась, но через 2 минуты пусто", "Проверьте, поддерживает ли установленная Linux-сборка Р7 функцию ДРВ/RTD. Отправьте разработчику папку logs."],
+            ["«Редактор Р7 ни разу не открыл WebSocket-соединение»", "Node.js исправен, но установленная Linux-сборка Р7, вероятнее всего, не содержит нативный модуль ДРВ/RTD. Пакет не может добавить его. Отправьте разработчику папку logs."],
+            ["«WebSocket-соединение было, но команда addVariables не поступила»", "Редактор связался с сервисом, но не зарегистрировал формулы. Передайте разработчику папку logs и версию Р7."],
             ["Сервис завершился сразу", "Откройте самый новый service-*.err.log и передайте его разработчику вместе с run-*.log."],
         ],
         [2880, 6480],
@@ -828,7 +832,8 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         [
             ["Тестовый сервис", "ws://127.0.0.1:8765", "Принимает JSON-команды и отдаёт изменившиеся значения."],
             ["Локальный прокси Р7", "ws://127.0.0.1:8766", "Точка подключения JS редактора; создаётся нативным модулем."],
-            ["Проверка готовности", "http://127.0.0.1:8765/health", "Подтверждает запуск сервиса до открытия XLSX."],
+            ["Проверка готовности", "http://127.0.0.1:8765/health", "Подтверждает запуск только Node.js-сервиса."],
+            ["Состояние интеграции", "http://127.0.0.1:8765/status", "Показывает соединения Р7, команды и число зарегистрированных переменных."],
         ],
         [2200, 2600, 4560],
     )
@@ -857,7 +862,10 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             "Обновить пользовательский R7RTD_settings.json и создать резервную копию.",
             "Запустить сервис фоновым процессом с раздельными stdout/stderr-логами.",
             "До 20 секунд опрашивать HTTP /health и контролировать, что PID ещё жив.",
-            "Только после успешной проверки открыть XLSX через найденный редактор или xdg-open.",
+            "Открыть XLSX через найденный редактор или xdg-open.",
+            "Через 5 секунд повторно найти файлы настроек, созданные самим Р7; при необходимости один раз перезапустить редактор.",
+            "До 120 секунд опрашивать /status. Успехом считать соединение WebSocket и хотя бы один addVariables.",
+            "При отсутствии подключения собрать сведения об ОС, пакете Р7, процессах, портах, настройках и RTD-файлах.",
             "По ENTER завершить сервис сигналом TERM и дождаться выхода.",
         ],
         ordered,
@@ -865,12 +873,10 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_picture(doc, images["success"], "Рисунок 3. Диагностический вывод успешного запуска.")
     add_heading(doc, "Режим автоматической проверки", 2)
     add_code(doc, "R7_RTD_NO_EDITOR=1 R7_RTD_AUTO_STOP=1 bash RUN_R7_RTD_TEST.sh")
-    add_body(doc, "В этом режиме сценарий не закрывает и не открывает Р7, но выполняет конфигурирование, запуск Node.js, проверку /health и корректную остановку.")
-
-    page_break(doc)
+    add_body(doc, "В этом режиме сценарий не закрывает и не открывает Р7, но выполняет конфигурирование, запуск Node.js, проверку /health и корректную остановку. Подключение редактора в этом режиме намеренно не проверяется.")
     add_heading(doc, "Конфигурация Р7 в Linux", 1)
-    add_body(doc, "Сценарий service/scripts/configure-r7-rtd-linux.js сначала обновляет все найденные варианты файла. Если файл не найден, создаются два пользовательских варианта для разных сборок Р7:")
-    add_code(doc, "~/.config/R7/editor/R7RTD_settings.json\n~/.local/share/r7-office/editors/data/R7RTD_settings.json")
+    add_body(doc, "Сценарий service/scripts/configure-r7-rtd-linux.js рекурсивно ищет R7RTD_settings.json в XDG_CONFIG_HOME и XDG_DATA_HOME, а также проверяет известные пути. Если файл не найден, создаются четыре пользовательских варианта для разных сборок Р7:")
+    add_code(doc, "~/.config/R7/editor/R7RTD_settings.json\n~/.config/r7-office/desktopeditors/R7RTD_settings.json\n~/.local/share/r7-office/editors/data/R7RTD_settings.json\n~/.local/share/r7-office/desktopeditors/data/R7RTD_settings.json")
     add_table(
         doc,
         ["Поле", "Значение", "Назначение"],
@@ -892,7 +898,6 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_callout(doc, "Существующий JSON сначала копируется рядом с суффиксом .bak-linux-ГГГГММДДЧЧММСС.", "success")
 
-    page_break(doc)
     add_heading(doc, "JSON-протокол WebSocket", 1)
     add_body(doc, "Сервис сохраняет состояние переменных отдельно для каждого WebSocket-соединения.")
     add_heading(doc, "addVariables", 2)
@@ -906,6 +911,10 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_heading(doc, "Ответ", 2)
     add_code(doc, '{"data":{"values":[{"hash":"…","value":42.17}]},"error":""}')
     add_callout(doc, "Точные имена полей и обработка нескольких вариантов оболочки сообщения сосредоточены в src/server.js. Перед интеграцией внешнего решения зафиксируйте контракт на реальном трафике целевой сборки Р7.", "warn")
+    add_heading(doc, "HTTP-диагностика /status", 2)
+    add_body(doc, "Локальная точка /status не заменяет WebSocket-протокол. Лаунчер использует её только для доказательства, что редактор действительно подключился и отправил addVariables.")
+    add_code(doc, '{"connectionsTotal":1,"commandsTotal":3,"commandCounts":{"addVariables":1},"activeConnections":1,"trackedVariables":100000}')
+    add_body(doc, "wait-for-r7-client.js завершает работу кодом 20 без WebSocket-соединения, кодом 21 без addVariables и кодом 22 при недоступности /status. Код 0 означает подтверждённую регистрацию формул.")
 
     page_break(doc)
     add_heading(doc, "Генерация и масштабирование", 1)
@@ -930,14 +939,16 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
 
     page_break(doc)
     add_heading(doc, "Диагностика и журналы", 1)
-    add_picture(doc, images["logs"], "Рисунок 4. Три журнала одного запуска.")
+    add_picture(doc, images["logs"], "Рисунок 4. Пять журналов одного запуска.")
     add_table(
         doc,
         ["Файл", "Содержимое"],
         [
-            ["run-*.log", "Шаги лаунчера: пути, архитектура, процессы, конфигурация, PID, попытки /health и открытие файла."],
+            ["run-*.log", "Шаги лаунчера, проверка /health и /status, итоговая диагностика ОС, Р7, портов, настроек и RTD-файлов."],
             ["service-*.out.log", "Стандартный вывод Node.js: запуск, подключения, команды и штатные события."],
             ["service-*.err.log", "Ошибки Node.js и необработанные диагностические сообщения."],
+            ["editor-*.out.log", "Стандартный вывод процесса запуска редактора Р7."],
+            ["editor-*.err.log", "Ошибки процесса запуска редактора Р7."],
         ],
         [3000, 6360],
     )
@@ -946,7 +957,8 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         doc,
         [
             "Проверить, что /health отвечает JSON с ok=true.",
-            "Проверить наличие строки подключения клиента в service-*.out.log.",
+            "Проверить /status: connectionsTotal должен быть больше нуля, а commandCounts.addVariables — не меньше единицы.",
+            "Проверить наличие строк «Клиент подключен» и addVariables в service-*.out.log.",
             "Сопоставить порты в R7RTD_settings.json и логах лаунчера.",
             "Проверить наличие нативного RTD/ДРВ-модуля в целевой Linux-сборке Р7.",
             "Зафиксировать время от открытия XLSX до первого addVariables и первого непустого getNewValues.",
@@ -971,10 +983,10 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_code(
         doc,
-        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-08-10",
+        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01",
     )
     add_heading(doc, "Сторонние компоненты", 2)
-    add_body(doc, "Оригинальная лицензия Node.js включается как service/runtime/LICENSE-node.txt. Лицензия ws находится в service/node_modules/ws/LICENSE. Русское пояснение расположено в docs/СВЕДЕНИЯ_О_ЛИЦЕНЗИЯХ.txt.")
+    add_body(doc, "Оригинальная лицензия Node.js включается как service/runtime/LICENSE-node.txt. Лицензия ws находится в service/node_modules/ws/LICENSE. Русское пояснение расположено в docs/THIRD_PARTY_LICENSES_RU.txt.")
     add_callout(doc, "При обновлении Node.js или ws повторно проверьте контрольные суммы, лицензии, минимальную версию glibc и запуск на целевых дистрибутивах.", "warn")
 
     page_break(doc)

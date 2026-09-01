@@ -2,7 +2,7 @@
     [Parameter(Mandatory = $true)]
     [string]$NodeArchivePath,
     [string]$PythonPath = "python",
-    [string]$VersionDate = "2026-08-10"
+    [string]$VersionDate = "2026-09-01"
 )
 
 $ErrorActionPreference = "Stop"
@@ -78,6 +78,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\run-r7-rtd-test-linux.sh"
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\configure-r7-rtd-linux.js") -Destination (Join-Path $serviceRoot "scripts\configure-r7-rtd-linux.js") -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\health-check.js") -Destination (Join-Path $serviceRoot "scripts\health-check.js") -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\port-check.js") -Destination (Join-Path $serviceRoot "scripts\port-check.js") -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\wait-for-r7-client.js") -Destination (Join-Path $serviceRoot "scripts\wait-for-r7-client.js") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "scripts\probe.js") -Destination (Join-Path $serviceRoot "scripts\probe.js") -Force
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\RUN_R7_RTD_TEST.sh") -Destination (Join-Path $stageRoot "RUN_R7_RTD_TEST.sh") -Force
@@ -117,7 +118,7 @@ $checksums | Set-Content -LiteralPath (Join-Path $stageRoot "docs\CHECKSUMS.txt"
     "   Оригинальный текст лицензии: service/node_modules/ws/LICENSE",
     "",
     "Эти файлы лицензий не являются инструкцией пользователя и сохранены без перевода."
-) | Set-Content -LiteralPath (Join-Path $stageRoot "docs\СВЕДЕНИЯ_О_ЛИЦЕНЗИЯХ.txt") -Encoding UTF8
+) | Set-Content -LiteralPath (Join-Path $stageRoot "docs\THIRD_PARTY_LICENSES_RU.txt") -Encoding UTF8
 
 & $PythonPath (Join-Path $PSScriptRoot "create-linux-package-archive.py") $stageRoot $archivePath
 if ($LASTEXITCODE -ne 0) {

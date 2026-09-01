@@ -52,11 +52,36 @@ if [[ $READY -ne 1 ]]; then
 fi
 
 set +e
+./runtime/node scripts/wait-for-r7-client.js 127.0.0.1 8765 1 \
+  > "$TEST_ROOT/no-editor-status.out.log" \
+  2> "$TEST_ROOT/no-editor-status.err.log"
+NO_EDITOR_STATUS=$?
+set -e
+
+if [[ $NO_EDITOR_STATUS -ne 20 ]]; then
+  printf 'Ошибка: до запуска probe ожидался код отсутствия клиента 20, получен %s.\n' "$NO_EDITOR_STATUS" >&2
+  exit 1
+fi
+
+set +e
 timeout 7s ./runtime/node scripts/probe.js \
   > "$TEST_ROOT/probe.out.log" \
-  2> "$TEST_ROOT/probe.err.log"
+  2> "$TEST_ROOT/probe.err.log" &
+PROBE_PID=$!
+
+./runtime/node scripts/wait-for-r7-client.js 127.0.0.1 8765 10 \
+  > "$TEST_ROOT/r7-client-status.out.log" \
+  2> "$TEST_ROOT/r7-client-status.err.log"
+R7_CLIENT_STATUS=$?
+
+wait "$PROBE_PID"
 PROBE_STATUS=$?
 set -e
+
+if [[ $R7_CLIENT_STATUS -ne 0 ]]; then
+  printf 'Ошибка: контрольный WebSocket-клиент не подтверждён, код %s.\n' "$R7_CLIENT_STATUS" >&2
+  exit 1
+fi
 
 if [[ $PROBE_STATUS -ne 0 && $PROBE_STATUS -ne 124 ]]; then
   printf 'Ошибка: проверочный клиент завершился с кодом %s.\n' "$PROBE_STATUS" >&2
@@ -66,6 +91,7 @@ fi
 grep -Fq 'Подключение к ws://127.0.0.1:8765 выполнено' "$TEST_ROOT/probe.out.log"
 grep -Fq '"hash"' "$TEST_ROOT/probe.out.log"
 grep -Fq '"value"' "$TEST_ROOT/probe.out.log"
+grep -Fq 'Р7 подключился: соединений' "$TEST_ROOT/r7-client-status.out.log"
 test ! -s "$TEST_ROOT/probe.err.log"
 
 cleanup
