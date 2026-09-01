@@ -1,0 +1,94 @@
+@startuml
+title Р7 RTD на Windows: взаимодействие редактора, нативного модуля и тестового сервиса
+
+hide footbox
+skinparam backgroundColor #F7F9FC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam titleFontSize 20
+skinparam titleFontColor #17324D
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 2
+skinparam boxPadding 12
+skinparam roundcorner 6
+skinparam shadowing false
+skinparam ParticipantBorderColor #557087
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #7357A6
+skinparam DatabaseBackgroundColor #F3EEFB
+skinparam ActorBorderColor #557087
+skinparam ActorBackgroundColor #FFFFFF
+skinparam NoteBorderColor #C68A00
+skinparam NoteBackgroundColor #FFF5D6
+skinparam GroupBorderColor #8FA3B5
+skinparam GroupBackgroundColor #EEF3F7
+
+actor "Пользователь" as User
+participant "RUN_R7_RTD_TEST.cmd\nPowerShell launcher" as Launcher
+database "R7RTD_settings.json\n%APPDATA%\\R7\\editor" as Config
+participant "Node.js RTD-сервис\n127.0.0.1:8765" as Node
+
+box "Табличный редактор Р7-Офис" #E8F0FE
+participant "Книга XLSX\nформулы =ДРВ(...)" as Sheet
+participant "JS RTD\nформульный движок" as JS
+participant "AscDesktopEditor\nexecCommand()" as Bridge
+participant "R7ModuleLoader / R7RTD\nнативный модуль" as Native
+end box
+
+participant "R7RTDServer.exe\nлокальный WebSocket-прокси" as Proxy
+
+User -[#596B7A]> Launcher : запускает тест
+Launcher -[#7357A6]> Config : записывает параметры\nReadTime_ms = 2000
+Launcher -[#596B7A]> Node : запускает встроенный Node.js
+Launcher -[#596B7A]> Node : HTTP/1.1 GET /health\n127.0.0.1:8765
+Node --[#596B7A]> Launcher : 200 OK
+Launcher -[#596B7A]> Sheet : перезапускает Р7 и открывает XLSX
+
+User -[#596B7A]> Sheet : открывает формулы ДРВ/RTD
+Sheet -[#596B7A]> JS : вычислить формулу\nurl + variableName[]
+JS -[#7357A6]> Bridge : execRtd(ReadParams / ServerStart)
+Bridge -[#7357A6]> Native : локальный вызов C++\nR7ModuleLoader / R7RTD
+Native -[#7357A6]> Config : читает RTDserver* и listen*
+Native --[#7357A6]> Bridge : { data, error }
+Bridge --[#7357A6]> JS : listenHost + listenPort
+
+alt Обычный режим через локальный прокси Р7
+  Native -[#7357A6]> Proxy : запускает R7RTDServer.exe
+  Proxy -[#2E8B57]> Proxy : слушает WebSocket JSON\nws://127.0.0.1:1234\nlistenPort = 1234
+  JS -[#2E8B57]> Proxy : WebSocket JSON :1234\naddVariables / removeVariables / getNewValues
+  Proxy -[#2E8B57]> Node : WebSocket/WSS JSON :8765\nRTDserverPort = 8765
+  Node --[#2E8B57]> Proxy : hash и изменившиеся value
+  Proxy --[#2E8B57]> JS : JSON-ответы RTD
+else Direct-режим тестового Windows-пакета
+  note over Config,Node
+    listenHost = 127.0.0.1
+    listenPort = 8765
+    RTDserverHost = 127.0.0.1
+    RTDserverPort = 8765
+    useJSONtoRTD = false
+  end note
+  JS -[#2E8B57]> Node : WebSocket Upgrade + JSON\nws://127.0.0.1:8765
+  JS -[#2E8B57]> Node : addVariables\nurl + variableName[]
+  Node --[#2E8B57]> JS : подтверждение hash
+  loop Опрос каждые ReadTime_ms = 2000
+    JS -[#2E8B57]> Node : getNewValues
+    Node --[#2E8B57]> JS : data[]: hash + value
+  end
+end
+
+Node -[#A66A2C]> Node : создаёт новые случайные значения\nкаждые 2000 мс
+JS --[#596B7A]> Sheet : обновляет значения ячеек
+
+legend bottom
+  |= Цвет |= Канал |
+  |<#2E8B57>   | WebSocket/WSS, JSON |
+  |<#596B7A>   | HTTP/1.1 или действие launcher |
+  |<#7357A6>   | локальный API / конфигурация Р7 |
+endlegend
+
+note over Node
+  Порт 8765 обслуживает HTTP /health и WebSocket Upgrade.
+  Строка r7.test.random в формуле является логическим url,
+  а не сетевым адресом сервиса.
+end note
+@enduml

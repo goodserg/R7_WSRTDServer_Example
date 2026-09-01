@@ -1,0 +1,97 @@
+@startuml
+title Р7 RTD на Linux: локальный WebSocket и внешний gRPC h2c
+
+hide footbox
+skinparam backgroundColor #F7F9FC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam titleFontSize 20
+skinparam titleFontColor #17324D
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 2
+skinparam boxPadding 12
+skinparam roundcorner 6
+skinparam shadowing false
+skinparam ParticipantBorderColor #557087
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #7357A6
+skinparam DatabaseBackgroundColor #F3EEFB
+skinparam ActorBorderColor #557087
+skinparam ActorBackgroundColor #FFFFFF
+skinparam NoteBorderColor #C68A00
+skinparam NoteBackgroundColor #FFF5D6
+skinparam GroupBorderColor #8FA3B5
+skinparam GroupBackgroundColor #EEF3F7
+
+actor "Пользователь" as User
+participant "RUN_R7_RTD_TEST.sh\nBash launcher" as Launcher
+database "R7RTD_settings.json\nпользовательский профиль" as Config
+participant "Node.js RTD-сервис\n127.0.0.1:8765" as Node
+
+box "Табличный редактор Р7-Офис" #E8F0FE
+participant "Книга XLSX\nформулы =ДРВ(...)" as Sheet
+participant "JS RTD\nформульный движок" as JS
+participant "AscDesktopEditor\nexecCommand()" as Bridge
+participant "R7ModuleLoader / R7RTD\nнативный модуль" as Native
+end box
+
+participant "R7RTDServer\nнативный процесс и WS-прокси" as Proxy
+
+User -[#596B7A]> Launcher : запускает тест
+Launcher -[#7357A6]> Config : записывает настройки
+note over Config
+  RTDserverHost = 127.0.0.1
+  RTDserverPort = 8765
+  listenHost = 127.0.0.1
+  listenPort = 8766
+  ReadTime_ms = 2000
+  useJSONtoRTD = true
+end note
+Launcher -[#596B7A]> Node : запускает встроенный Node.js
+Launcher -[#596B7A]> Node : HTTP/1.1 GET /health\n127.0.0.1:8765
+Node --[#596B7A]> Launcher : 200 OK
+Launcher -[#596B7A]> Sheet : запускает Р7 и открывает XLSX
+
+User -[#596B7A]> Sheet : открывает формулы ДРВ/RTD
+Sheet -[#596B7A]> JS : вычислить формулу\nurl + variableName[]
+JS -[#7357A6]> Bridge : execRtd(ReadParams / ServerStart)
+Bridge -[#7357A6]> Native : локальный вызов C++\nR7ModuleLoader / R7RTD
+Native -[#7357A6]> Config : читает RTDserver* и listen*
+Native -[#7357A6]> Proxy : запускает процесс R7RTDServer
+Proxy -[#2E8B57]> Proxy : слушает локальный WebSocket\nws://127.0.0.1:8766
+Native --[#7357A6]> Bridge : { data, error }
+Bridge --[#7357A6]> JS : listenHost = 127.0.0.1\nlistenPort = 8766
+
+JS -[#2E8B57]> Proxy : WebSocket JSON :8766\naddVariables / removeVariables / getNewValues
+Proxy -[#2878B5]> Node : HTTP/2 без TLS (h2c) :8765\nPOST /EventService/UniExchange\ngRPC bidirectional stream
+Proxy -[#2878B5]> Node : protobuf Request\nVariableControlRequest cmd=1\nhash_summ:uint64 + progID + data[]
+Node --[#2878B5]> Proxy : protobuf Response\nVariableControlResponse
+
+loop Каждые updateMs = 2000
+  Node -[#A66A2C]> Node : создаёт новое случайное значение
+  Node --[#2878B5]> Proxy : EventResponse\nhash_summ + event_data + timestamp
+end
+
+loop Опрос JS каждые ReadTime_ms = 2000
+  JS -[#2E8B57]> Proxy : getNewValues, JSON
+  Proxy --[#2E8B57]> JS : data[]: hash + value
+  JS --[#596B7A]> Sheet : обновляет значения ячеек
+end
+
+Launcher -[#596B7A]> Node : HTTP/1.1 GET /status\n127.0.0.1:8765
+Node --[#596B7A]> Launcher : gRPC-соединения, переменные,\nколичество отправленных значений
+
+legend bottom
+  |= Цвет |= Канал |
+  |<#2E8B57>   | локальный WebSocket, JSON, порт 8766 |
+  |<#2878B5>   | внешний gRPC h2c, Protocol Buffers, порт 8765 |
+  |<#596B7A>   | HTTP/1.1 /health и /status, порт 8765 |
+  |<#7357A6>   | локальный API / конфигурация Р7 |
+endlegend
+
+note over Node
+  Один TCP-порт 8765 различает HTTP/1.1 и HTTP/2 h2c.
+  Тестовый WebSocket на 8765 сохранён только для probe.js;
+  Linux-модуль Р7 использует на этом порту gRPC h2c.
+end note
+@enduml

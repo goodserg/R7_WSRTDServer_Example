@@ -2,6 +2,12 @@
 
 Автономный Node.js-сервис для проверки функции RTD/ДРВ в табличном редакторе Р7-Офис. Случайные числовые значения обновляются каждые 2 секунды, период настраивается в `config.rtd.json`.
 
+## UML-диаграммы
+
+- [Windows: последовательность взаимодействия](docs/uml/r7-rtd-windows-sequence.svg), [исходник PlantUML](docs/uml/r7-rtd-windows-sequence.puml).
+- [Linux: последовательность взаимодействия](docs/uml/r7-rtd-linux-sequence.svg), [исходник PlantUML](docs/uml/r7-rtd-linux-sequence.puml).
+- [Пояснения и таблица различий](docs/uml/README.md).
+
 ## Фактическая схема Linux
 
 В Linux используются два разных канала:
