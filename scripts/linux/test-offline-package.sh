@@ -5,8 +5,13 @@ set -euo pipefail
 ZIP_PATH="${1:?Укажите путь к ZIP-пакету.}"
 TEST_ROOT="${2:-$HOME/r7-rtd-package-test-$(date +%Y%m%d-%H%M%S)}"
 SERVICE_PID=""
+GRPC_PID=""
 
 cleanup() {
+  if [[ -n "$GRPC_PID" ]] && kill -0 "$GRPC_PID" 2>/dev/null; then
+    kill -TERM "$GRPC_PID" 2>/dev/null || true
+    wait "$GRPC_PID" 2>/dev/null || true
+  fi
   if [[ -n "$SERVICE_PID" ]] && kill -0 "$SERVICE_PID" 2>/dev/null; then
     kill -TERM "$SERVICE_PID" 2>/dev/null || true
     wait "$SERVICE_PID" 2>/dev/null || true
@@ -27,7 +32,9 @@ cat > "$TEST_ROOT/home/.R7/editor/R7RTD_settings.json" <<'JSON'
   "useJSONtoRTD": false
 }
 JSON
-unzip -q "$ZIP_PATH" -d "$TEST_ROOT"
+if [[ ! -f "$TEST_ROOT/RUN_R7_RTD_TEST.sh" ]]; then
+  unzip -q "$ZIP_PATH" -d "$TEST_ROOT"
+fi
 cd "$TEST_ROOT"
 
 printf 'Папка проверки: %s\n' "$TEST_ROOT"
@@ -73,41 +80,26 @@ NO_EDITOR_STATUS=$?
 set -e
 
 if [[ $NO_EDITOR_STATUS -ne 20 ]]; then
-  printf 'Ошибка: до запуска probe ожидался код отсутствия клиента 20, получен %s.\n' "$NO_EDITOR_STATUS" >&2
+  printf 'Ошибка: до запуска gRPC-клиента ожидался код отсутствия клиента 20, получен %s.\n' "$NO_EDITOR_STATUS" >&2
   exit 1
 fi
 
-set +e
-timeout 7s ./runtime/node scripts/probe.js \
-  > "$TEST_ROOT/probe.out.log" \
-  2> "$TEST_ROOT/probe.err.log" &
-PROBE_PID=$!
+./runtime/node scripts/test-grpc-rtd.js 127.0.0.1 8765 30 \
+  > "$TEST_ROOT/grpc.out.log" \
+  2> "$TEST_ROOT/grpc.err.log" &
+GRPC_PID=$!
 
 ./runtime/node scripts/wait-for-r7-client.js 127.0.0.1 8765 10 \
-  > "$TEST_ROOT/r7-client-status.out.log" \
-  2> "$TEST_ROOT/r7-client-status.err.log"
-R7_CLIENT_STATUS=$?
+  > "$TEST_ROOT/grpc-status.out.log" \
+  2> "$TEST_ROOT/grpc-status.err.log"
 
-wait "$PROBE_PID"
-PROBE_STATUS=$?
-set -e
+wait "$GRPC_PID"
+GRPC_PID=""
 
-if [[ $R7_CLIENT_STATUS -ne 0 ]]; then
-  printf 'Ошибка: контрольный WebSocket-клиент не подтверждён, код %s.\n' "$R7_CLIENT_STATUS" >&2
-  exit 1
-fi
-
-if [[ $PROBE_STATUS -ne 0 && $PROBE_STATUS -ne 124 ]]; then
-  printf 'Ошибка: проверочный клиент завершился с кодом %s.\n' "$PROBE_STATUS" >&2
-  exit 1
-fi
-
-grep -Fq 'Подключение к ws://127.0.0.1:8765 выполнено' "$TEST_ROOT/probe.out.log"
-grep -Fq 'Получен запрос WebSocket Upgrade' "$TEST_ROOT/protocol-service.out.log"
-grep -Fq '"hash"' "$TEST_ROOT/probe.out.log"
-grep -Fq '"value"' "$TEST_ROOT/probe.out.log"
-grep -Fq 'Р7 подключился: соединений' "$TEST_ROOT/r7-client-status.out.log"
-test ! -s "$TEST_ROOT/probe.err.log"
+grep -Fq 'Проверка gRPC h2c-протокола Р7 завершена успешно' "$TEST_ROOT/grpc.out.log"
+grep -Fq 'Р7 подключился по gRPC' "$TEST_ROOT/grpc-status.out.log"
+test ! -s "$TEST_ROOT/grpc.err.log"
+test ! -s "$TEST_ROOT/grpc-status.err.log"
 
 cleanup
 SERVICE_PID=""

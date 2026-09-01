@@ -139,7 +139,7 @@ function main() {
     console.log(`R7_RTD_TARGET=${target}`);
   }
 
-  console.log(`RTD-сервис: ws://${host}:${serverPort}`);
+  console.log(`RTD-сервис: ${host}:${serverPort} (gRPC h2c)`);
   console.log(`Локальный WebSocket-прокси Р7: ws://${host}:${listenPort}`);
   console.log(`Интервал опроса Р7: ${readTimeMs} мс`);
 }

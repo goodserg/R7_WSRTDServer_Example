@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+// Контракт внешнего RTD-канала Linux-модуля Р7.
+service EventService {
+  rpc UniExchange(stream Request) returns (stream Response);
+}
+
+message Request {
+  oneof data_type {
+    VariableControlRequest add_remove_variable = 1;
+    GetNewValuesMessage get_new_data = 2;
+    GetStateMessage get_state = 3;
+  }
+}
+
+message Response {
+  oneof data_type {
+    EventResponse new_value = 1;
+    VariableControlResponse new_data_result = 2;
+    ResponseStateMessage resp_state = 3;
+  }
+}
+
+message EventResponse {
+  uint64 hash_summ = 1;
+  string event_data = 2;
+  string timestamp = 3;
+}
+
+message VariableControlResponse {
+  uint32 cmd = 1; // 1 — регистрация, 2 — удаление.
+  string progID = 2;
+  uint64 hash_summ = 3;
+  repeated string data = 4;
+  uint32 err_code = 5;
+}
+
+message VariableControlRequest {
+  uint32 cmd = 1; // 1 — регистрация, 2 — удаление.
+  string progID = 2;
+  uint64 hash_summ = 3;
+  repeated string data = 4;
+}
+
+message GetNewValuesMessage {
+  uint32 msg_type = 1;
+}
+
+message GetStateMessage {
+  uint32 msg_type = 1;
+}
+
+message ResponseStateMessage {
+  uint32 error = 1;
+}

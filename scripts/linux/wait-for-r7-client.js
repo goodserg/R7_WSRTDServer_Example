@@ -54,6 +54,23 @@ async function main() {
   while (Date.now() <= deadline) {
     try {
       lastStatus = await readStatus();
+      const grpcRegistrations = Number(lastStatus?.grpcAddedVariablesTotal || 0);
+      const activeGrpcConnections = Number(lastStatus?.activeGrpcConnections || 0);
+      const grpcTrackedVariables = Number(lastStatus?.grpcTrackedVariables || 0);
+      const grpcValuesSent = Number(lastStatus?.grpcValuesSentTotal || 0);
+      if (
+        lastStatus.grpcConnectionsTotal > 0
+        && activeGrpcConnections > 0
+        && grpcRegistrations > 0
+        && grpcTrackedVariables > 0
+        && grpcValuesSent > 0
+      ) {
+        console.log(
+          `Р7 подключился по gRPC: соединений ${lastStatus.grpcConnectionsTotal}, активных потоков ${activeGrpcConnections}, зарегистрировано переменных ${grpcTrackedVariables}, отправлено значений ${grpcValuesSent}.`,
+        );
+        process.exit(0);
+      }
+
       const addCalls = Number(lastStatus?.commandCounts?.addVariables || 0);
       if (lastStatus.connectionsTotal > 0 && addCalls > 0) {
         console.log(
@@ -76,9 +93,16 @@ async function main() {
     process.exit(22);
   }
 
-  if (lastStatus.connectionsTotal === 0) {
-    console.error("Редактор Р7 ни разу не открыл WebSocket-соединение с RTD-сервисом.");
+  if (lastStatus.grpcConnectionsTotal === 0 && lastStatus.connectionsTotal === 0) {
+    console.error("Редактор Р7 ни разу не открыл gRPC/WebSocket-соединение с RTD-сервисом.");
     process.exit(20);
+  }
+
+  if (lastStatus.grpcConnectionsTotal > 0) {
+    console.error(
+      `gRPC-клиент Р7 подключался, но активный поток с зарегистрированными переменными не сохранился. Активных потоков: ${lastStatus.activeGrpcConnections}; переменных: ${lastStatus.grpcTrackedVariables}; protobuf-запросов: ${lastStatus.grpcRequestsTotal}.`,
+    );
+    process.exit(21);
   }
 
   console.error(

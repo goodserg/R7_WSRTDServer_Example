@@ -3,8 +3,10 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
+const net = require("node:net");
 const path = require("node:path");
 const { WebSocketServer } = require("ws");
+const { createR7GrpcServer } = require("./r7-grpc-protocol");
 
 const DEFAULTS = {
   host: process.env.RTD_HOST || "127.0.0.1",
@@ -97,7 +99,7 @@ function readConfig(configPath) {
 }
 
 function printHelp() {
-  console.log(`Тестовый WebSocket-сервис Р7 RTD
+  console.log(`Тестовый сервис Р7 RTD: gRPC h2c и WebSocket
 
 Использование:
   node src/server.js [--config config.rtd.json] [--host 127.0.0.1] [--port 8765] [--interval-ms 2000] [--max-variables 100000]
@@ -107,7 +109,7 @@ function printHelp() {
   RTD_PORT          Порт, по умолчанию 8765
   RTD_UPDATE_MS     Период обновления случайных значений, по умолчанию 2000
   RTD_LOG_LEVEL     Уровень логирования: error | warn | info | debug
-  RTD_MAX_VARIABLES Максимум переменных на WebSocket-сессию, по умолчанию 100000
+  RTD_MAX_VARIABLES Максимум переменных на клиентскую сессию, по умолчанию 100000
   RTD_CONFIG        Путь к файлу конфигурации, по умолчанию ./config.rtd.json
 `);
 }
@@ -370,6 +372,67 @@ class ClientSession {
   }
 }
 
+function createProtocolMultiplexer(http1Server, http2Server, logger, telemetry) {
+  const sockets = new Set();
+  const upstreamSockets = new Set();
+  const http2Preface = Buffer.from("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", "ascii");
+  const server = net.createServer({ pauseOnConnect: true }, (socket) => {
+    sockets.add(socket);
+    telemetry.tcpConnectionsTotal += 1;
+    telemetry.lastTcpConnectionAt = nowTimestamp();
+
+    socket.once("data", (chunk) => {
+      socket.pause();
+      const isHttp2 = chunk.length >= http2Preface.length
+        && chunk.subarray(0, http2Preface.length).equals(http2Preface);
+      const targetServer = isHttp2 ? http2Server : http1Server;
+      if (isHttp2) {
+        telemetry.http2ConnectionsTotal += 1;
+      } else {
+        telemetry.http1ConnectionsTotal += 1;
+      }
+
+      const targetAddress = targetServer.address();
+      const upstream = net.connect({ host: "127.0.0.1", port: targetAddress.port });
+      upstreamSockets.add(upstream);
+      upstream.once("connect", () => {
+        upstream.write(chunk);
+        socket.pipe(upstream);
+        upstream.pipe(socket);
+        socket.resume();
+      });
+      upstream.on("close", () => upstreamSockets.delete(upstream));
+      upstream.on("error", (error) => {
+        logger.warn("Ошибка внутреннего соединения RTD-сервиса:", error.message);
+        socket.destroy();
+      });
+    });
+    socket.resume();
+
+    socket.on("close", () => {
+      sockets.delete(socket);
+      telemetry.tcpDisconnectionsTotal += 1;
+    });
+    socket.on("error", (error) => {
+      logger.debug("TCP-соединение закрыто с ошибкой:", error.message);
+    });
+  });
+
+  return {
+    server,
+    destroySockets() {
+      for (const socket of sockets) {
+        socket.destroy();
+      }
+      for (const socket of upstreamSockets) {
+        socket.destroy();
+      }
+      sockets.clear();
+      upstreamSockets.clear();
+    },
+  };
+}
+
 function startServer(options) {
   const logger = createLogger(options.logLevel);
   const sessions = new Set();
@@ -377,6 +440,8 @@ function startServer(options) {
     startedAt: nowTimestamp(),
     tcpConnectionsTotal: 0,
     tcpDisconnectionsTotal: 0,
+    http1ConnectionsTotal: 0,
+    http2ConnectionsTotal: 0,
     httpRequestsTotal: 0,
     upgradeRequestsTotal: 0,
     connectionsTotal: 0,
@@ -392,8 +457,21 @@ function startServer(options) {
     lastTcpConnectionAt: null,
     lastUpgradeAt: null,
     lastCommandAt: null,
+    grpcConnectionsTotal: 0,
+    grpcDisconnectionsTotal: 0,
+    grpcRequestsTotal: 0,
+    grpcControlRequestsTotal: 0,
+    grpcGetNewDataTotal: 0,
+    grpcGetStateTotal: 0,
+    grpcAddedVariablesTotal: 0,
+    grpcRemovedVariablesTotal: 0,
+    grpcValuesSentTotal: 0,
+    grpcProtocolErrorsTotal: 0,
+    lastGrpcConnectionAt: null,
+    lastGrpcRequestAt: null,
+    lastGrpcValueAt: null,
   };
-  const server = http.createServer((req, res) => {
+  const http1Server = http.createServer((req, res) => {
     telemetry.httpRequestsTotal += 1;
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
@@ -402,10 +480,12 @@ function startServer(options) {
     }
 
     if (req.url === "/status") {
-      let trackedVariables = 0;
+      let websocketTrackedVariables = 0;
       for (const session of sessions) {
-        trackedVariables += session.variables.size;
+        websocketTrackedVariables += session.variables.size;
       }
+
+      const grpcTrackedVariables = grpcServer.trackedVariables();
 
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -414,7 +494,10 @@ function startServer(options) {
           time: nowTimestamp(),
           ...telemetry,
           activeConnections: sessions.size,
-          trackedVariables,
+          activeGrpcConnections: grpcServer.sessions.size,
+          websocketTrackedVariables,
+          grpcTrackedVariables,
+          trackedVariables: websocketTrackedVariables + grpcTrackedVariables,
         }),
       );
       return;
@@ -424,30 +507,18 @@ function startServer(options) {
     res.end(JSON.stringify({ ok: false, error: "not_found" }));
   });
 
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({ server: http1Server });
+  const grpcServer = createR7GrpcServer(logger, options, telemetry);
+  const multiplexer = createProtocolMultiplexer(http1Server, grpcServer.server, logger, telemetry);
+  const server = multiplexer.server;
 
-  server.on("connection", (socket) => {
-    telemetry.tcpConnectionsTotal += 1;
-    telemetry.lastTcpConnectionAt = nowTimestamp();
-    logger.debug("Открыто TCP-соединение:", `${socket.remoteAddress}:${socket.remotePort}`);
-
-    socket.once("data", (chunk) => {
-      const preview = chunk.subarray(0, 160).toString("utf8").replace(/[\r\n]+/g, " ");
-      logger.debug("Первые байты TCP:", JSON.stringify(preview));
-    });
-    socket.on("close", () => {
-      telemetry.tcpDisconnectionsTotal += 1;
-      logger.debug("TCP-соединение закрыто:", `${socket.remoteAddress}:${socket.remotePort}`);
-    });
-  });
-
-  server.on("upgrade", (request) => {
+  http1Server.on("upgrade", (request) => {
     telemetry.upgradeRequestsTotal += 1;
     telemetry.lastUpgradeAt = nowTimestamp();
     logger.info("Получен запрос WebSocket Upgrade:", request.url || "/", request.headers["user-agent"] || "без User-Agent");
   });
 
-  server.on("clientError", (error, socket) => {
+  http1Server.on("clientError", (error, socket) => {
     logger.warn("Ошибка входящего TCP/HTTP-соединения:", error.message);
     if (socket.writable) {
       socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
@@ -496,20 +567,38 @@ function startServer(options) {
     for (const session of sessions) {
       session.tick();
     }
-    logger.debug("Обновление значений, сессий:", sessions.size);
+    grpcServer.tick();
   }, options.updateMs);
 
-  server.listen(options.port, options.host, () => {
-    logger.info(`Сервис Р7 RTD слушает ws://${options.host}:${options.port}`);
-    logger.info(`Случайные значения обновляются каждые ${options.updateMs} мс`);
-    logger.info(`Максимум переменных на сессию: ${options.maxVariables}`);
-    logger.info(`Файл конфигурации: ${options.configPath}`);
-  });
+  function listenPublicServer() {
+    server.listen(options.port, options.host, () => {
+      logger.info(`Сервис Р7 RTD слушает ${options.host}:${options.port}`);
+      logger.info("Доступны внешний gRPC h2c-канал Р7, HTTP-проверки и тестовый WebSocket");
+      logger.info(`Случайные значения обновляются каждые ${options.updateMs} мс`);
+      logger.info(`Максимум переменных на сессию: ${options.maxVariables}`);
+      logger.info(`Файл конфигурации: ${options.configPath}`);
+    });
+  }
+
+  let internalServersReady = 0;
+  function internalServerReady() {
+    internalServersReady += 1;
+    if (internalServersReady === 2) {
+      listenPublicServer();
+    }
+  }
+
+  http1Server.listen(0, "127.0.0.1", internalServerReady);
+  grpcServer.server.listen(0, "127.0.0.1", internalServerReady);
 
   function shutdown() {
     logger.info("Остановка сервиса");
     clearInterval(timer);
-    wss.close(() => server.close(() => process.exit(0)));
+    grpcServer.close();
+    wss.close();
+    http1Server.close();
+    multiplexer.destroySockets();
+    server.close(() => process.exit(0));
   }
 
   process.on("SIGINT", shutdown);

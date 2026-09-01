@@ -96,7 +96,7 @@ def save_unpack_image(path: Path) -> None:
     draw.text((90, 150), "1", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 168), "Найдите ZIP-файл в папке «Загрузки»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (90, 260, 1510, 390), "#F8FAFC", "#CBD5E1")
-    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01-r3.zip", font=font(25, bold=True), fill="#111827")
+    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01-r4.zip", font=font(25, bold=True), fill="#111827")
     draw.text((90, 455), "2", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 473), "Нажмите правой кнопкой и выберите «Распаковать»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (330, 580, 1260, 735), "#FFFFFF", "#94A3B8")
@@ -145,14 +145,14 @@ def save_success_image(path: Path) -> None:
     image, draw = draw_window("Терминал: сервис проверен")
     draw.rectangle((70, 125, 1530, 845), fill="#111827")
     lines = [
-        ("Р7 RTD WebSocket: тест для Linux x86_64", "#FFFFFF"),
+        ("Р7 RTD: тест для Linux x86_64", "#FFFFFF"),
         ("Открытые процессы редактора Р7 не найдены. Закрывать нечего.", "#CBD5E1"),
         ("Настраиваются параметры RTD для Р7...", "#CBD5E1"),
         ("Порт 8765 свободен перед запуском сервиса.", "#CBD5E1"),
         ("Процесс сервиса запущен. PID: 24817", "#CBD5E1"),
         ("Сервис запущен и отвечает: http://127.0.0.1:8765/health", "#86EFAC"),
         ("Открывается таблица. Ожидается подключение Р7 до 120 секунд.", "#93C5FD"),
-        ("Р7 подключился: соединений 1, вызовов addVariables 1.", "#86EFAC"),
+        ("Р7 подключился по gRPC: соединений 1, переменных 500.", "#86EFAC"),
         ("ГОТОВО. Р7 зарегистрировал формулы RTD/ДРВ.", "#86EFAC"),
     ]
     y = 165
@@ -220,7 +220,7 @@ def save_architecture_image(path: Path) -> None:
     boxes = [
         (70, 220, 430, 475, "Таблица Р7", "500 активных формул\nсетка до 1000 × 100", "#DDEBFA"),
         (535, 220, 900, 475, "Нативный модуль Р7", "Локальный прокси\n127.0.0.1:8766", "#FFF2CC"),
-        (1005, 220, 1370, 475, "Node.js-сервис", "WebSocket + HTTP\n127.0.0.1:8765", "#E4F5EC"),
+        (1005, 220, 1370, 475, "Node.js-сервис", "gRPC h2c + HTTP\n127.0.0.1:8765", "#E4F5EC"),
         (1475, 220, 1730, 475, "Генератор", "Случайные числа\nкаждые 2 с", "#F1E8FF"),
     ]
     for x1, y1, x2, y2, title, detail, fill in boxes:
@@ -232,10 +232,10 @@ def save_architecture_image(path: Path) -> None:
     for start, end in [((430, 348), (535, 348)), ((900, 348), (1005, 348)), ((1370, 348), (1475, 348))]:
         draw.line((*start, *end), fill="#2E74B5", width=8)
         draw.polygon([(end[0], end[1]), (end[0] - 25, end[1] - 17), (end[0] - 25, end[1] + 17)], fill="#2E74B5")
-    draw.text((535, 545), "getNewValues", font=font(24, bold=True, mono=True), fill="#2E74B5")
+    draw.text((765, 545), "UniExchange: регистрация cmd 1/2", font=font(22, bold=True, mono=True), fill="#2E74B5")
     draw.line((1005, 590, 535, 590), fill="#16794A", width=7)
     draw.polygon([(535, 590), (560, 573), (560, 607)], fill="#16794A")
-    draw.text((660, 620), "изменившиеся значения по hash", font=font(23, bold=True), fill="#16794A")
+    draw.text((630, 620), "EventResponse: hash + новое значение", font=font(23, bold=True), fill="#16794A")
     image.save(path)
 
 
@@ -658,7 +658,7 @@ def page_break(doc: Document) -> None:
 
 def build_user_guide(output: Path, images: dict[str, Path]) -> None:
     doc = Document()
-    ordered, bullets = configure_document(doc, "Р7 RTD WebSocket | Инструкция пользователя | Linux x86_64")
+    ordered, bullets = configure_document(doc, "Р7 RTD | Инструкция пользователя | Linux x86_64")
     add_title(
         doc,
         "Пошаговая инструкция",
@@ -720,19 +720,19 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
 
     page_break(doc)
     add_heading(doc, "Дождитесь результата проверки", 1)
-    add_body(doc, "Сначала окно запуска проверяет порт, процесс Node.js и HTTP-ответ /health. Затем оно открывает таблицу и до двух минут ждёт настоящее WebSocket-подключение Р7 и регистрацию формул.")
+    add_body(doc, "Сначала окно запуска проверяет порт, процесс Node.js и HTTP-ответ /health. Затем оно открывает таблицу и до двух минут ждёт настоящее gRPC-подключение нативного модуля Р7 и регистрацию формул.")
     add_picture(doc, images["success"], "Рисунок 5. Успех подтверждается только после подключения Р7.")
     add_heading(doc, "Что должно быть написано", 2)
     add_list(
         doc,
         [
             "«Сервис запущен и отвечает» — запустился Node.js.",
-            "«Р7 подключился: ... вызовов addVariables ...» — редактор связался с сервисом.",
+            "«Р7 подключился по gRPC: ... зарегистрировано переменных ...» — редактор связался с сервисом.",
             "«Р7 подключился к RTD-сервису и зарегистрировал формулы» — тест соединения пройден.",
         ],
         bullets,
     )
-    add_callout(doc, "Открытая таблица сама по себе ещё не означает успех. Главный признак — строка о подключении Р7 и вызове addVariables.", "warn")
+    add_callout(doc, "Открытая таблица сама по себе ещё не означает успех. Главный признак — строка о gRPC-подключении Р7 и зарегистрированных переменных.", "warn")
 
     page_break(doc)
     add_heading(doc, "Шаг 3. Проверьте данные в таблице", 1)
@@ -779,8 +779,8 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
             ["«Нет права на запуск Node.js»", "В терминале выполните: chmod +x service/runtime/node, затем снова запустите RUN_R7_RTD_TEST.sh."],
             ["Таблица не открылась", "Откройте r7-rtd-test-1000x100.xlsx вручную в Р7, не закрывая терминал."],
             ["«R7RTDServer аварийно завершился»", "Нативный модуль Р7 не выдержал число формул. Используйте новую книгу с 500 активными ячейками и расширяйте диапазон постепенно. Отправьте разработчику папку logs."],
-            ["«Редактор Р7 ни разу не открыл WebSocket-соединение»", "Node.js исправен, но внешний RTD-клиент Р7 не дошёл до сервиса. Проверьте в диагностике фактически прочитанный R7RTD_settings.json и параметры процесса R7RTDServer. Отправьте разработчику папку logs."],
-            ["«WebSocket-соединение было, но команда addVariables не поступила»", "Редактор связался с сервисом, но не зарегистрировал формулы. Передайте разработчику папку logs и версию Р7."],
+            ["«Редактор Р7 ни разу не открыл gRPC-соединение»", "Node.js исправен, но внешний RTD-клиент Р7 не дошёл до сервиса. Проверьте в диагностике фактически прочитанный R7RTD_settings.json и параметры процесса R7RTDServer. Отправьте разработчику папку logs."],
+            ["«gRPC-соединение установлено, но переменные не зарегистрированы»", "Редактор связался с сервисом, но не передал формулы. Передайте разработчику папку logs и версию Р7."],
             ["Сервис завершился сразу", "Откройте самый новый service-*.err.log и передайте его разработчику вместе с run-*.log."],
         ],
         [2880, 6480],
@@ -794,14 +794,14 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
 
 def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     doc = Document()
-    ordered, bullets = configure_document(doc, "Р7 RTD WebSocket | Руководство разработчика | Linux x86_64")
+    ordered, bullets = configure_document(doc, "Р7 RTD gRPC | Руководство разработчика | Linux x86_64")
     add_title(
         doc,
         "Техническая документация",
-        "Тестовый RTD WebSocket-сервис для Linux",
+        "Тестовый RTD gRPC-сервис для Linux",
         "Архитектура, протокол, конфигурация, диагностика и воспроизводимая сборка.",
     )
-    add_callout(doc, "Назначение пакета: проверить интеграцию нативного RTD/ДРВ-модуля Р7 с внешним WebSocket-сервисом на Linux x86_64.", "info")
+    add_callout(doc, "Назначение пакета: проверить интеграцию нативного RTD/ДРВ-модуля Р7 с внешним gRPC h2c-сервисом на Linux x86_64.", "info")
     add_heading(doc, "Границы решения", 1)
     add_list(
         doc,
@@ -820,24 +820,25 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         [
             ["Платформа", "Linux x86_64"],
             ["Встроенный Node.js", "v24.14.0, официальный бинарный выпуск Linux x64"],
-            ["WebSocket-библиотека", "ws 8.21.0"],
+            ["Внешний транспорт Р7", "gRPC поверх HTTP/2 без TLS (h2c)"],
+            ["Тестовый WebSocket", "ws 8.21.0, сохранён для автономной проверки"],
             ["Интервал генерации", "2000 мс"],
-            ["Лимит переменных", "100 000 на WebSocket-соединение"],
+            ["Лимит переменных", "100 000 на gRPC-сессию"],
         ],
         [2700, 6660],
     )
 
     add_heading(doc, "Архитектура", 1)
     add_picture(doc, images["architecture"], "Рисунок 1. Поток регистрации формул и получения обновлений.", width=6.35)
-    add_body(doc, "JS-часть редактора получает адрес локального прокси из execRtd(ReadParams). Нативный модуль Р7 поднимает WebSocket-прокси на listenHost/listenPort и связывает его с RTDserverHost/RTDserverPort.")
+    add_body(doc, "JS-часть редактора получает адрес локального прокси из execRtd(ReadParams). Нативный модуль Р7 поднимает WebSocket-прокси на listenHost/listenPort, а к RTDserverHost/RTDserverPort подключается как gRPC-клиент по h2c.")
     add_table(
         doc,
         ["Узел", "Адрес", "Роль"],
         [
-            ["Тестовый сервис", "ws://127.0.0.1:8765", "Принимает JSON-команды и отдаёт изменившиеся значения."],
+            ["Тестовый сервис", "h2c://127.0.0.1:8765", "Принимает двунаправленный gRPC-поток EventService/UniExchange."],
             ["Локальный прокси Р7", "ws://127.0.0.1:8766", "Точка подключения JS редактора; создаётся нативным модулем."],
             ["Проверка готовности", "http://127.0.0.1:8765/health", "Подтверждает запуск только Node.js-сервиса."],
-            ["Состояние интеграции", "http://127.0.0.1:8765/status", "Показывает соединения Р7, команды и число зарегистрированных переменных."],
+            ["Состояние интеграции", "http://127.0.0.1:8765/status", "Показывает gRPC-соединения, protobuf-запросы и число переменных."],
         ],
         [2200, 2600, 4560],
     )
@@ -848,7 +849,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_picture(doc, images["folder"], "Рисунок 2. Корень пакета рассчитан на запуск обычным пользователем.")
     add_code(
         doc,
-        "RUN_R7_RTD_TEST.sh\nr7-rtd-test-1000x100.xlsx\nREADME_START.docx\nservice/\n  runtime/node\n  src/server.js\n  scripts/\n  node_modules/ws/\ndocs/\nsource-code/",
+        "RUN_R7_RTD_TEST.sh\nr7-rtd-test-1000x100.xlsx\nREADME_START.docx\nservice/\n  runtime/node\n  src/server.js\n  src/r7-grpc-protocol.js\n  src/events.proto\n  scripts/\n  node_modules/ws/\ndocs/\nsource-code/",
     )
     add_body(doc, "В корне находятся только один исполняемый сценарий, тестовая таблица, стартовая инструкция и три служебные папки. Это снижает вероятность ошибочного запуска внутреннего скрипта.")
     add_heading(doc, "Исходный код", 2)
@@ -868,7 +869,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             "До 20 секунд опрашивать HTTP /health и контролировать, что PID ещё жив.",
             "Открыть XLSX через найденный редактор или xdg-open.",
             "Через 5 секунд повторно найти файлы настроек, созданные самим Р7; при необходимости один раз перезапустить редактор.",
-            "До 120 секунд опрашивать /status. Успехом считать соединение WebSocket и хотя бы один addVariables.",
+            "До 120 секунд опрашивать /status. Успехом считать gRPC-соединение и хотя бы одну зарегистрированную переменную.",
             "При отсутствии подключения собрать сведения об ОС, пакете Р7, процессах, TCP-соединениях, настройках, RTD-файлах и признаках аварии нативного прокси.",
             "По ENTER завершить сервис сигналом TERM и дождаться выхода.",
         ],
@@ -891,7 +892,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             ["listenHost", "127.0.0.1", "Хост локального прокси Р7."],
             ["listenPort", "8766", "Порт локального прокси Р7."],
             ["logLevel", "info", "Уровень журналирования нативного модуля."],
-            ["useJSONtoRTD", "true", "Использование JSON-протокола на Linux."],
+            ["useJSONtoRTD", "true", "Флаг Linux-режима модуля; внешний канал при этом фактически использует gRPC h2c."],
         ],
         [2100, 1800, 5460],
     )
@@ -902,23 +903,34 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_callout(doc, "Существующий JSON сначала копируется рядом с суффиксом .bak-linux-ГГГГММДДЧЧММСС.", "success")
 
-    add_heading(doc, "JSON-протокол WebSocket", 1)
-    add_body(doc, "Сервис сохраняет состояние переменных отдельно для каждого WebSocket-соединения.")
-    add_heading(doc, "addVariables", 2)
-    add_body(doc, "Регистрирует одну или несколько формул и возвращает стабильный hash для каждой переменной в рамках сессии.")
-    add_code(doc, '{"uid":1,"cmd":"addVariables","data":{"datain":[{"type":"rtd","url":"r7.test.random","variableName":["объект0001","парам001"]}]}}')
-    add_heading(doc, "removeVariables", 2)
-    add_body(doc, "Удаляет ранее зарегистрированные переменные по hash и освобождает состояние сессии.")
-    add_heading(doc, "getNewValues", 2)
-    add_body(doc, "Возвращает только значения, изменившиеся после предыдущего опроса этого соединения.")
-    add_code(doc, '{"uid":2,"cmd":"getNewValues"}')
-    add_heading(doc, "Ответ", 2)
-    add_code(doc, '{"uid":2,"errCode":0,"errParam":0,"data":[{"hash":12345,"value":"42.170000000","tstamp":"1788285600.000000"}]}')
-    add_callout(doc, "Точные имена полей и обработка нескольких вариантов оболочки сообщения сосредоточены в src/server.js. Перед интеграцией внешнего решения зафиксируйте контракт на реальном трафике целевой сборки Р7.", "warn")
+    add_heading(doc, "Внешний gRPC h2c-протокол", 1)
+    add_body(doc, "Фактический контракт извлечён из нативного Linux-модуля R7RTDServer сборки 2026.2.2 и подтверждён трафиком сборки Р7 2026.3.1-3086. Клиент открывает двунаправленный поток POST /EventService/UniExchange с content-type application/grpc поверх HTTP/2 без TLS.")
+    add_code(doc, "service EventService {\n  rpc UniExchange(stream Request) returns (stream Response);\n}")
+    add_heading(doc, "Регистрация и удаление", 2)
+    add_body(doc, "Request.add_remove_variable содержит cmd, progID, 64-битный hash_summ и повторяемое поле data. Код cmd=1 регистрирует переменную, cmd=2 удаляет её. Сервис отвечает Response.new_data_result с теми же идентификаторами и err_code=0.")
+    add_table(
+        doc,
+        ["Поле", "Тип", "Назначение"],
+        [
+            ["progID", "string", "Первый аргумент формулы, например r7.test.random."],
+            ["hash_summ", "uint64", "Хеш нативного прокси; в JavaScript хранится как BigInt без потери точности."],
+            ["data", "repeated string", "Параметры формулы, например объект0001 и парам001."],
+            ["err_code", "uint32", "0 при успешной регистрации или удалении."],
+        ],
+        [2200, 1800, 5360],
+    )
+    add_heading(doc, "Передача нового значения", 2)
+    add_body(doc, "Сразу после успешной регистрации и затем каждые updateMs миллисекунд сервис отправляет Response.new_value. Вложенный EventResponse содержит тот же hash_summ, строковое числовое значение event_data и timestamp.")
+    add_code(doc, "Response.new_value {\n  hash_summ: 18446744073709551000\n  event_data: \"0.428170351\"\n  timestamp: \"1788285600.000000\"\n}")
+    add_heading(doc, "Состояние и ручной запрос", 2)
+    add_body(doc, "Request.get_state получает Response.resp_state с error=0. Request.get_new_data заставляет сервис немедленно отправить текущий EventResponse для каждой активной переменной. Полный исходный контракт лежит в src/events.proto, ручной кодек — в src/r7-grpc-protocol.js.")
+    add_callout(doc, "JSON-команды addVariables/getNewValues относятся к локальному WebSocket между JS редактора и нативным прокси на порту 8766. Внешний сервис на 8765 не получает этот JSON: на Linux он получает gRPC/protobuf.", "warn")
+    add_heading(doc, "Тестовый WebSocket", 2)
+    add_body(doc, "На том же публичном порту сохранён HTTP/1.1 WebSocket для автономного probe.js и совместимости с ранними тестами. Входящий TCP классифицируется по HTTP/2-preface и передаётся внутреннему h2c- или HTTP/1.1-серверу. Успех Linux-интеграции определяется только по gRPC-счётчикам.")
     add_heading(doc, "HTTP-диагностика /status", 2)
-    add_body(doc, "Локальная точка /status не заменяет WebSocket-протокол. Лаунчер использует её только для доказательства, что редактор действительно подключился и отправил addVariables.")
-    add_code(doc, '{"tcpConnectionsTotal":3,"upgradeRequestsTotal":1,"connectionsTotal":1,"commandCounts":{"addVariables":1},"activeConnections":1,"trackedVariables":500}')
-    add_body(doc, "Коды wait-for-r7-client.js: 0 — успех; 20 — нет WebSocket; 21 — нет addVariables; 22 — недоступен /status.")
+    add_body(doc, "Лаунчер опрашивает /status и считает подключение доказанным, когда grpcConnectionsTotal и grpcAddedVariablesTotal больше нуля.")
+    add_code(doc, '{"http2ConnectionsTotal":1,"grpcConnectionsTotal":1,"grpcAddedVariablesTotal":500,"activeGrpcConnections":1,"grpcTrackedVariables":500,"grpcValuesSentTotal":1000}')
+    add_body(doc, "Коды wait-for-r7-client.js: 0 — успех; 20 — нет gRPC/WebSocket; 21 — соединение есть, но переменные не зарегистрированы; 22 — недоступен /status.")
 
     add_heading(doc, "Генерация и масштабирование", 1)
     add_body(doc, "Каждые updateMs миллисекунд сервис присваивает новое случайное числовое значение всем зарегистрированным переменным и помечает их изменившимися.")
@@ -937,7 +949,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_heading(doc, "Сетка 1000 × 100", 2)
     add_body(doc, "В XLSX заполнены все 1000 идентификаторов строк и 100 заголовков параметров, но формулы находятся только в B3:K52. Относительные и абсолютные ссылки позволяют расширять блок протягиванием:")
     add_code(doc, '=RTD("r7.test.random",,$A3,B$2)\nA3 = объект0001\nB2 = парам001')
-    add_body(doc, "Сервис допускает один большой addVariables или несколько последовательных запросов. getNewValues отдаёт одну полную пачку изменившихся значений: в исходном контракте нет подтверждения частичных пачек, cursor или offset.")
+    add_body(doc, "Нативный модуль может передать регистрации последовательно. Сервис подтверждает каждую VariableControlRequest отдельно и отправляет EventResponse отдельно для каждого 64-битного hash_summ; поэтому параметры разных ячеек не смешиваются.")
     add_callout(doc, "На Р7 2026.3.1-3086 зафиксирована авария R7RTDServer с сообщением corrupted double-linked list примерно на 2247-й формуле. Поэтому пакет начинает с 500 формул; предел 100 000 относится только к Node.js-сервису, а не к устойчивости нативного модуля.", "warn")
 
     page_break(doc)
@@ -960,13 +972,13 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         doc,
         [
             "Проверить, что /health отвечает JSON с ok=true.",
-            "Проверить /status: connectionsTotal должен быть больше нуля, а commandCounts.addVariables — не меньше единицы.",
-            "Проверить наличие строк «Клиент подключен» и addVariables в service-*.out.log.",
-            "Проверить tcpConnectionsTotal и upgradeRequestsTotal: они отличают отсутствие TCP от неподходящего WebSocket-рукопожатия.",
+            "Проверить /status: grpcConnectionsTotal и grpcAddedVariablesTotal должны быть больше нуля.",
+            "Проверить наличие строк «Подключен внешний gRPC-клиент Р7» и «Через gRPC зарегистрировано переменных» в service-*.out.log.",
+            "Проверить http2ConnectionsTotal: он отличает отсутствие TCP от отсутствия ожидаемого h2c-подключения.",
             "Найти в editor-*.out.log строку Read config file и сопоставить фактически прочитанный R7RTD_settings.json с параметрами процесса R7RTDServer.",
             "Найти в editor-*.err.log признаки corrupted double-linked list, double free, malloc(), Segmentation fault или Aborted.",
             "Проверить наличие нативного RTD/ДРВ-модуля в целевой Linux-сборке Р7.",
-            "Зафиксировать время от открытия XLSX до первого addVariables и первого непустого getNewValues.",
+            "Зафиксировать время от открытия XLSX до первой регистрации gRPC и первого EventResponse.",
         ],
         bullets,
     )
@@ -988,7 +1000,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_code(
         doc,
-        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01-r3",
+        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01-r4",
     )
     add_heading(doc, "Сторонние компоненты", 2)
     add_body(doc, "Оригинальная лицензия Node.js включается как service/runtime/LICENSE-node.txt. Лицензия ws находится в service/node_modules/ws/LICENSE. Русское пояснение расположено в docs/THIRD_PARTY_LICENSES_RU.txt.")
@@ -1000,9 +1012,9 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         doc,
         [
             "Вынести генератор значений за интерфейс поставщика данных, сохранив транспорт и управление сессией.",
-            "Добавить схему JSON и набор контрактных тестов с записанными сообщениями реального Р7.",
+            "Использовать приложенный events.proto и расширять контрактные тесты записанными protobuf-сообщениями реального Р7.",
             "Разделить идентификатор инструмента, имя параметра и тип значения; валидировать их до регистрации.",
-            "Добавить контролируемую обратную нагрузку и метрики: число соединений, переменных, размер ответов и задержку getNewValues.",
+            "Добавить контролируемую обратную нагрузку и метрики: число gRPC-потоков, переменных, размер сообщений и задержку EventResponse.",
             "Не открывать внешний интерфейс на 0.0.0.0 без аутентификации, TLS и явной модели угроз.",
             "Для промышленного сервиса реализовать структурированные логи без чувствительных значений формул.",
             "Согласовать жизненный цикл с нативным прокси Р7: повторное подключение, закрытие, восстановление сессии и обновление конфигурации.",
@@ -1017,7 +1029,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             ["Нет постоянного хранения", "После перезапуска все hash и значения создаются заново."],
             ["Нет аутентификации", "Сервис предназначен только для loopback-теста на одном компьютере."],
             ["Случайные числа", "Нельзя проверять бизнес-корректность источника; проверяется транспорт и обновление ячеек."],
-            ["Одна полная пачка", "Для очень большого числа изменений размер ответа растёт линейно."],
+            ["Отдельное событие на переменную", "За один период формируется по одному EventResponse для каждого активного hash_summ."],
             ["Предел нативного прокси", "В сборке Р7 2026.3.1-3086 массовая регистрация привела к повреждению памяти примерно на 2247-й формуле; стартовый блок ограничен 500 формулами."],
             ["Зависимость от RTD-модуля Р7", "Без нативной поддержки Linux таблица откроется, но значения не появятся."],
         ],

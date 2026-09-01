@@ -2,7 +2,7 @@
     [Parameter(Mandatory = $true)]
     [string]$NodeArchivePath,
     [string]$PythonPath = "python",
-    [string]$VersionDate = "2026-09-01-r3"
+    [string]$VersionDate = "2026-09-01-r4"
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +70,8 @@ New-Item -ItemType Directory -Force -Path $packageDirectories | Out-Null
 Copy-Item -LiteralPath $nodeBinary.FullName -Destination (Join-Path $serviceRoot "runtime\node") -Force
 Copy-Item -LiteralPath $nodeLicense -Destination (Join-Path $serviceRoot "runtime\LICENSE-node.txt") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "src\server.js") -Destination (Join-Path $serviceRoot "src\server.js") -Force
+Copy-Item -LiteralPath (Join-Path $repoRoot "src\r7-grpc-protocol.js") -Destination (Join-Path $serviceRoot "src\r7-grpc-protocol.js") -Force
+Copy-Item -LiteralPath (Join-Path $repoRoot "src\events.proto") -Destination (Join-Path $serviceRoot "src\events.proto") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "config.rtd.json") -Destination (Join-Path $serviceRoot "config.rtd.json") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "package.json") -Destination (Join-Path $serviceRoot "package.json") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "vendor\ws") -Destination (Join-Path $serviceRoot "node_modules\ws") -Recurse -Force
@@ -79,6 +81,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\configure-r7-rtd-linux.js
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\health-check.js") -Destination (Join-Path $serviceRoot "scripts\health-check.js") -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\port-check.js") -Destination (Join-Path $serviceRoot "scripts\port-check.js") -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\wait-for-r7-client.js") -Destination (Join-Path $serviceRoot "scripts\wait-for-r7-client.js") -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\test-grpc-rtd.js") -Destination (Join-Path $serviceRoot "scripts\test-grpc-rtd.js") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "scripts\probe.js") -Destination (Join-Path $serviceRoot "scripts\probe.js") -Force
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\RUN_R7_RTD_TEST.sh") -Destination (Join-Path $stageRoot "RUN_R7_RTD_TEST.sh") -Force
