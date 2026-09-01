@@ -96,7 +96,7 @@ def save_unpack_image(path: Path) -> None:
     draw.text((90, 150), "1", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 168), "Найдите ZIP-файл в папке «Загрузки»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (90, 260, 1510, 390), "#F8FAFC", "#CBD5E1")
-    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01-r2.zip", font=font(25, bold=True), fill="#111827")
+    draw.text((125, 300), "R7_RTD_WebSocket_TestPackage_Linux_x64_Offline_Source_2026-09-01-r3.zip", font=font(25, bold=True), fill="#111827")
     draw.text((90, 455), "2", font=font(66, bold=True), fill="#2E74B5")
     draw.text((165, 473), "Нажмите правой кнопкой и выберите «Распаковать»", font=font(34, bold=True), fill="#17324D")
     rounded_box(draw, (330, 580, 1260, 735), "#FFFFFF", "#94A3B8")
@@ -178,7 +178,7 @@ def save_sheet_image(path: Path) -> None:
     for x in x_values:
         draw.line((x, top, x, bottom), fill="#CBD5E1", width=1)
     draw.rectangle((left, top, right, top + row_height), fill="#FDECEC")
-    draw.text((left + 15, top + 13), "ДАННЫЕ МОГУТ ПОЯВИТЬСЯ ПРИМЕРНО ЧЕРЕЗ 2 МИНУТЫ ПОСЛЕ ЗАПУСКА", font=font(24, bold=True), fill="#B42318")
+    draw.text((left + 15, top + 13), "ПЕРВЫЕ 500 ЯЧЕЕК: ДАННЫЕ МОГУТ ПОЯВИТЬСЯ ПРИМЕРНО ЧЕРЕЗ 2 МИНУТЫ", font=font(23, bold=True), fill="#B42318")
     headers = ["Код", "param001", "param002", "param003", "param004", "param005"]
     y = top + row_height + 13
     for index, value in enumerate(headers):
@@ -218,7 +218,7 @@ def save_architecture_image(path: Path) -> None:
     draw = ImageDraw.Draw(image)
     draw.text((70, 45), "Путь данных в Linux-пакете", font=font(42, bold=True), fill="#17324D")
     boxes = [
-        (70, 220, 430, 475, "Таблица Р7", "Формулы ДРВ/RTD\nдо 100 000 ячеек", "#DDEBFA"),
+        (70, 220, 430, 475, "Таблица Р7", "500 активных формул\nсетка до 1000 × 100", "#DDEBFA"),
         (535, 220, 900, 475, "Нативный модуль Р7", "Локальный прокси\n127.0.0.1:8766", "#FFF2CC"),
         (1005, 220, 1370, 475, "Node.js-сервис", "WebSocket + HTTP\n127.0.0.1:8765", "#E4F5EC"),
         (1475, 220, 1730, 475, "Генератор", "Случайные числа\nкаждые 2 с", "#F1E8FF"),
@@ -602,7 +602,6 @@ def add_callout(doc: Document, text: str, kind: str = "info") -> None:
     set_paragraph_border(paragraph, border, size=18, space=10)
     run = paragraph.add_run(text)
     set_run_font(run, size=10.5, color=INK, bold=True)
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
 
 def add_code(doc: Document, text: str) -> None:
@@ -652,7 +651,9 @@ def add_table(doc: Document, headers: list[str], rows: list[list[str]], widths: 
 
 
 def page_break(doc: Document) -> None:
-    doc.add_page_break()
+    # Содержимое распределяется автоматически: принудительные разрывы рядом с
+    # крупными таблицами и рисунками дают пустые страницы в Word и LibreOffice.
+    return
 
 
 def build_user_guide(output: Path, images: dict[str, Path]) -> None:
@@ -736,13 +737,15 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
     page_break(doc)
     add_heading(doc, "Шаг 3. Проверьте данные в таблице", 1)
     add_body(doc, "После запуска Node.js скрипт открывает файл r7-rtd-test-1000x100.xlsx в Р7 и продолжает проверять соединение.")
-    add_picture(doc, images["sheet"], "Рисунок 6. Первый лист сразу содержит формулы и тестовые значения.")
+    add_picture(doc, images["sheet"], "Рисунок 6. Первый лист содержит 500 активных тестовых формул.")
     add_list(
         doc,
         [
             "Красная строка вверху напоминает о времени ожидания.",
-            "Для большой сетки первые данные могут появиться примерно через 2 минуты.",
+            "При открытии активны 500 формул: 50 строк × 10 столбцов.",
+            "Первые данные могут появиться примерно через 2 минуты.",
             "После подключения числа обновляются каждые 2 секунды.",
+            "Остальную сетку расширяйте протягиванием небольшими блоками после успешного теста.",
             "Не закрывайте терминал, пока проверяете таблицу.",
         ],
         bullets,
@@ -775,6 +778,7 @@ def build_user_guide(output: Path, images: dict[str, Path]) -> None:
             ["«Порт 8765 уже занят»", "Закройте старое окно теста. Если не помогло, перезагрузите компьютер и запустите пакет снова."],
             ["«Нет права на запуск Node.js»", "В терминале выполните: chmod +x service/runtime/node, затем снова запустите RUN_R7_RTD_TEST.sh."],
             ["Таблица не открылась", "Откройте r7-rtd-test-1000x100.xlsx вручную в Р7, не закрывая терминал."],
+            ["«R7RTDServer аварийно завершился»", "Нативный модуль Р7 не выдержал число формул. Используйте новую книгу с 500 активными ячейками и расширяйте диапазон постепенно. Отправьте разработчику папку logs."],
             ["«Редактор Р7 ни разу не открыл WebSocket-соединение»", "Node.js исправен, но внешний RTD-клиент Р7 не дошёл до сервиса. Проверьте в диагностике фактически прочитанный R7RTD_settings.json и параметры процесса R7RTDServer. Отправьте разработчику папку logs."],
             ["«WebSocket-соединение было, но команда addVariables не поступила»", "Редактор связался с сервисом, но не зарегистрировал формулы. Передайте разработчику папку logs и версию Р7."],
             ["Сервис завершился сразу", "Откройте самый новый service-*.err.log и передайте его разработчику вместе с run-*.log."],
@@ -802,7 +806,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_list(
         doc,
         [
-            "Пакет поставляет тестовый Node.js-сервис, сценарий настройки, диагностический запуск и XLSX-сетку 1000 × 100.",
+            "Пакет поставляет тестовый Node.js-сервис, сценарий настройки, диагностический запуск и XLSX-сетку 1000 × 100 с 500 стартовыми формулами.",
             "Пакет не устанавливает и не модифицирует нативный модуль RTD/ДРВ внутри Р7.",
             "Работа значений зависит от наличия RTD/ДРВ в конкретной Linux-сборке редактора.",
             "Во время пользовательского запуска интернет, npm, sudo и права администратора не используются.",
@@ -865,7 +869,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             "Открыть XLSX через найденный редактор или xdg-open.",
             "Через 5 секунд повторно найти файлы настроек, созданные самим Р7; при необходимости один раз перезапустить редактор.",
             "До 120 секунд опрашивать /status. Успехом считать соединение WebSocket и хотя бы один addVariables.",
-            "При отсутствии подключения собрать сведения об ОС, пакете Р7, процессах, портах, настройках и RTD-файлах.",
+            "При отсутствии подключения собрать сведения об ОС, пакете Р7, процессах, TCP-соединениях, настройках, RTD-файлах и признаках аварии нативного прокси.",
             "По ENTER завершить сервис сигналом TERM и дождаться выхода.",
         ],
         ordered,
@@ -902,18 +906,18 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     add_body(doc, "Сервис сохраняет состояние переменных отдельно для каждого WebSocket-соединения.")
     add_heading(doc, "addVariables", 2)
     add_body(doc, "Регистрирует одну или несколько формул и возвращает стабильный hash для каждой переменной в рамках сессии.")
-    add_code(doc, '{"method":"addVariables","args":{"variables":[{"url":"r7.test.random","params":["item0001","param001"]}]}}')
+    add_code(doc, '{"uid":1,"cmd":"addVariables","data":{"datain":[{"type":"rtd","url":"r7.test.random","variableName":["объект0001","парам001"]}]}}')
     add_heading(doc, "removeVariables", 2)
     add_body(doc, "Удаляет ранее зарегистрированные переменные по hash и освобождает состояние сессии.")
     add_heading(doc, "getNewValues", 2)
     add_body(doc, "Возвращает только значения, изменившиеся после предыдущего опроса этого соединения.")
-    add_code(doc, '{"method":"getNewValues","args":{}}')
+    add_code(doc, '{"uid":2,"cmd":"getNewValues"}')
     add_heading(doc, "Ответ", 2)
-    add_code(doc, '{"data":{"values":[{"hash":"…","value":42.17}]},"error":""}')
+    add_code(doc, '{"uid":2,"errCode":0,"errParam":0,"data":[{"hash":12345,"value":"42.170000000","tstamp":"1788285600.000000"}]}')
     add_callout(doc, "Точные имена полей и обработка нескольких вариантов оболочки сообщения сосредоточены в src/server.js. Перед интеграцией внешнего решения зафиксируйте контракт на реальном трафике целевой сборки Р7.", "warn")
     add_heading(doc, "HTTP-диагностика /status", 2)
     add_body(doc, "Локальная точка /status не заменяет WebSocket-протокол. Лаунчер использует её только для доказательства, что редактор действительно подключился и отправил addVariables.")
-    add_code(doc, '{"connectionsTotal":1,"commandsTotal":3,"commandCounts":{"addVariables":1},"activeConnections":1,"trackedVariables":100000}')
+    add_code(doc, '{"tcpConnectionsTotal":3,"upgradeRequestsTotal":1,"connectionsTotal":1,"commandCounts":{"addVariables":1},"activeConnections":1,"trackedVariables":500}')
     add_body(doc, "Коды wait-for-r7-client.js: 0 — успех; 20 — нет WebSocket; 21 — нет addVariables; 22 — недоступен /status.")
 
     add_heading(doc, "Генерация и масштабирование", 1)
@@ -931,10 +935,10 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
         [2500, 2100, 4760],
     )
     add_heading(doc, "Сетка 1000 × 100", 2)
-    add_body(doc, "В XLSX используются относительные и абсолютные ссылки, поэтому каждая протянутая формула получает свою пару идентификаторов:")
-    add_code(doc, '=RTD("r7.test.random",,$A2,B$1)\nA2 = item0001\nB1 = param001')
+    add_body(doc, "В XLSX заполнены все 1000 идентификаторов строк и 100 заголовков параметров, но формулы находятся только в B3:K52. Относительные и абсолютные ссылки позволяют расширять блок протягиванием:")
+    add_code(doc, '=RTD("r7.test.random",,$A3,B$2)\nA3 = объект0001\nB2 = парам001')
     add_body(doc, "Сервис допускает один большой addVariables или несколько последовательных запросов. getNewValues отдаёт одну полную пачку изменившихся значений: в исходном контракте нет подтверждения частичных пачек, cursor или offset.")
-    add_callout(doc, "100 000 активных формул создают существенную нагрузку на редактор и нативный прокси. Для приёмки сначала используйте меньший диапазон, затем увеличивайте его ступенчато.", "warn")
+    add_callout(doc, "На Р7 2026.3.1-3086 зафиксирована авария R7RTDServer с сообщением corrupted double-linked list примерно на 2247-й формуле. Поэтому пакет начинает с 500 формул; предел 100 000 относится только к Node.js-сервису, а не к устойчивости нативного модуля.", "warn")
 
     page_break(doc)
     add_heading(doc, "Диагностика и журналы", 1)
@@ -958,7 +962,9 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             "Проверить, что /health отвечает JSON с ok=true.",
             "Проверить /status: connectionsTotal должен быть больше нуля, а commandCounts.addVariables — не меньше единицы.",
             "Проверить наличие строк «Клиент подключен» и addVariables в service-*.out.log.",
+            "Проверить tcpConnectionsTotal и upgradeRequestsTotal: они отличают отсутствие TCP от неподходящего WebSocket-рукопожатия.",
             "Найти в editor-*.out.log строку Read config file и сопоставить фактически прочитанный R7RTD_settings.json с параметрами процесса R7RTDServer.",
+            "Найти в editor-*.err.log признаки corrupted double-linked list, double free, malloc(), Segmentation fault или Aborted.",
             "Проверить наличие нативного RTD/ДРВ-модуля в целевой Linux-сборке Р7.",
             "Зафиксировать время от открытия XLSX до первого addVariables и первого непустого getNewValues.",
         ],
@@ -982,7 +988,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
     )
     add_code(
         doc,
-        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01-r2",
+        "powershell -ExecutionPolicy Bypass -File scripts/build-linux-package.ps1 `\n  -NodeArchivePath node-v24.14.0-linux-x64.tar.xz `\n  -PythonPath python `\n  -VersionDate 2026-09-01-r3",
     )
     add_heading(doc, "Сторонние компоненты", 2)
     add_body(doc, "Оригинальная лицензия Node.js включается как service/runtime/LICENSE-node.txt. Лицензия ws находится в service/node_modules/ws/LICENSE. Русское пояснение расположено в docs/THIRD_PARTY_LICENSES_RU.txt.")
@@ -1012,6 +1018,7 @@ def build_developer_guide(output: Path, images: dict[str, Path]) -> None:
             ["Нет аутентификации", "Сервис предназначен только для loopback-теста на одном компьютере."],
             ["Случайные числа", "Нельзя проверять бизнес-корректность источника; проверяется транспорт и обновление ячеек."],
             ["Одна полная пачка", "Для очень большого числа изменений размер ответа растёт линейно."],
+            ["Предел нативного прокси", "В сборке Р7 2026.3.1-3086 массовая регистрация привела к повреждению памяти примерно на 2247-й формуле; стартовый блок ограничен 500 формулами."],
             ["Зависимость от RTD-модуля Р7", "Без нативной поддержки Linux таблица откроется, но значения не появятся."],
         ],
         [3300, 6060],

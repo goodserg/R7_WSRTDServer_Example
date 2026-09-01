@@ -73,6 +73,7 @@ if [[ $PROBE_STATUS -ne 0 && $PROBE_STATUS -ne 124 ]]; then
 fi
 
 grep -Fq 'addVariables' "$TEST_ROOT/server.out.log"
+grep -Fq 'Получен запрос WebSocket Upgrade' "$TEST_ROOT/server.out.log"
 grep -Fq '"hash"' "$TEST_ROOT/probe.out.log"
 grep -Fq '"value"' "$TEST_ROOT/probe.out.log"
 test ! -s "$TEST_ROOT/server.err.log"

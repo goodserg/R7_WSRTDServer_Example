@@ -5,6 +5,8 @@ import { SpreadsheetFile, Workbook } from "@oai/artifact-tool";
 const DEFAULTS = {
   rows: 1000,
   cols: 100,
+  activeRows: 50,
+  activeCols: 10,
   out: path.resolve(process.cwd(), "r7-rtd-test-1000x100.xlsx"),
   fn: "RTD",
   url: "r7.test.random",
@@ -22,6 +24,12 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg === "--cols" && next) {
       options.cols = Number(next);
+      i += 1;
+    } else if (arg === "--active-rows" && next) {
+      options.activeRows = Number(next);
+      i += 1;
+    } else if (arg === "--active-cols" && next) {
+      options.activeCols = Number(next);
       i += 1;
     } else if (arg === "--out" && next) {
       options.out = path.resolve(process.cwd(), next);
@@ -46,6 +54,15 @@ function parseArgs(argv) {
   if (!Number.isInteger(options.cols) || options.cols < 1 || options.cols > 100) {
     throw new Error("--cols должен быть целым числом от 1 до 100");
   }
+  if (!Number.isInteger(options.activeRows) || options.activeRows < 1 || options.activeRows > 1000) {
+    throw new Error("--active-rows должен быть целым числом от 1 до 1000");
+  }
+  if (!Number.isInteger(options.activeCols) || options.activeCols < 1 || options.activeCols > 100) {
+    throw new Error("--active-cols должен быть целым числом от 1 до 100");
+  }
+
+  options.activeRows = Math.min(options.activeRows, options.rows);
+  options.activeCols = Math.min(options.activeCols, options.cols);
 
   return options;
 }
@@ -54,7 +71,7 @@ function printHelp() {
   console.log(`Создать тестовый XLSX-файл Р7 RTD.
 
 Использование:
-  node scripts/build-test-xlsx.mjs --rows 1000 --cols 100 --out r7-rtd-test-1000x100.xlsx
+  node scripts/build-test-xlsx.mjs --rows 1000 --cols 100 --active-rows 50 --active-cols 10 --out r7-rtd-test-1000x100.xlsx
 `);
 }
 
@@ -76,7 +93,7 @@ function makeGrid(options) {
   const formulas = [];
 
   const warning = [
-    "ВНИМАНИЕ: данные появляются примерно через 2 минуты после запуска. Не закрывайте окно сервиса.",
+    `ВНИМАНИЕ: данные появляются примерно через 2 минуты. Активны ${options.activeRows * options.activeCols} тестовых ячеек; диапазон расширяйте постепенно.`,
     ...Array(options.cols).fill(null),
   ];
   const warningFormulas = Array(options.cols + 1).fill(null);
@@ -102,7 +119,11 @@ function makeGrid(options) {
     for (let col = 1; col <= options.cols; col += 1) {
       const sheetCol = columnName(col + 1);
       valueRow.push(null);
-      formulaRow.push(`=${options.fn}("${options.url}";;$A${sheetRow};${sheetCol}$2)`);
+      formulaRow.push(
+        row <= options.activeRows && col <= options.activeCols
+          ? `=${options.fn}("${options.url}";;$A${sheetRow};${sheetCol}$2)`
+          : null,
+      );
     }
 
     values.push(valueRow);
@@ -119,20 +140,23 @@ async function main() {
 
   const { values, formulas } = makeGrid(options);
   const lastCol = columnName(options.cols + 1);
-  const warningLastCol = columnName(Math.min(options.cols + 1, 8));
+  const warningLastCol = columnName(Math.min(options.cols + 1, 11));
+  const activeLastCol = columnName(options.activeCols + 1);
+  const activeLastRow = options.activeRows + 2;
   const lastRow = options.rows + 2;
   const dataRange = `A1:${lastCol}${lastRow}`;
 
   grid.getRange(dataRange).values = values;
   grid.getRange(dataRange).formulas = formulas;
   grid.getRange(`A1:${warningLastCol}1`).merge();
-  grid.getRange(`A1:${warningLastCol}1`).format.font = { bold: true, size: 16, color: "#C00000" };
+  grid.getRange(`A1:${warningLastCol}1`).format.font = { bold: true, size: 14, color: "#C00000" };
   grid.getRange(`A1:${warningLastCol}1`).format.rowHeightPx = 34;
   grid.getRange(`A1:${lastCol}1`).format.fill = "#FFF2CC";
   grid.getRange(`A2:${lastCol}2`).format.font.bold = true;
   grid.getRange(`A2:${lastCol}2`).format.fill = "#E8F0FE";
   grid.getRange(`A2:A${lastRow}`).format.font.bold = true;
   grid.getRange(`A2:A${lastRow}`).format.fill = "#F3F4F6";
+  grid.getRange(`B3:${activeLastCol}${activeLastRow}`).format.fill = "#EAF7EE";
   grid.getRange("A:A").format.columnWidthPx = 110;
   grid.getRange(`B:${lastCol}`).format.columnWidthPx = 95;
   grid.freezePanes.freezeRows(2);
@@ -142,6 +166,7 @@ async function main() {
   const output = await SpreadsheetFile.exportXlsx(workbook);
   await output.save(options.out);
   console.log(`Создан файл: ${options.out}`);
+  console.log(`Активных формул: ${options.activeRows * options.activeCols} (${options.activeRows} строк × ${options.activeCols} столбцов)`);
 }
 
 main().catch((error) => {

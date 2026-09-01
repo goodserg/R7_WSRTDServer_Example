@@ -375,6 +375,10 @@ function startServer(options) {
   const sessions = new Set();
   const telemetry = {
     startedAt: nowTimestamp(),
+    tcpConnectionsTotal: 0,
+    tcpDisconnectionsTotal: 0,
+    httpRequestsTotal: 0,
+    upgradeRequestsTotal: 0,
     connectionsTotal: 0,
     disconnectionsTotal: 0,
     commandsTotal: 0,
@@ -385,9 +389,12 @@ function startServer(options) {
       ping: 0,
     },
     lastConnectionAt: null,
+    lastTcpConnectionAt: null,
+    lastUpgradeAt: null,
     lastCommandAt: null,
   };
   const server = http.createServer((req, res) => {
+    telemetry.httpRequestsTotal += 1;
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true, time: nowTimestamp() }));
@@ -418,6 +425,34 @@ function startServer(options) {
   });
 
   const wss = new WebSocketServer({ server });
+
+  server.on("connection", (socket) => {
+    telemetry.tcpConnectionsTotal += 1;
+    telemetry.lastTcpConnectionAt = nowTimestamp();
+    logger.debug("Открыто TCP-соединение:", `${socket.remoteAddress}:${socket.remotePort}`);
+
+    socket.once("data", (chunk) => {
+      const preview = chunk.subarray(0, 160).toString("utf8").replace(/[\r\n]+/g, " ");
+      logger.debug("Первые байты TCP:", JSON.stringify(preview));
+    });
+    socket.on("close", () => {
+      telemetry.tcpDisconnectionsTotal += 1;
+      logger.debug("TCP-соединение закрыто:", `${socket.remoteAddress}:${socket.remotePort}`);
+    });
+  });
+
+  server.on("upgrade", (request) => {
+    telemetry.upgradeRequestsTotal += 1;
+    telemetry.lastUpgradeAt = nowTimestamp();
+    logger.info("Получен запрос WebSocket Upgrade:", request.url || "/", request.headers["user-agent"] || "без User-Agent");
+  });
+
+  server.on("clientError", (error, socket) => {
+    logger.warn("Ошибка входящего TCP/HTTP-соединения:", error.message);
+    if (socket.writable) {
+      socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+    }
+  });
 
   server.on("error", (error) => {
     logger.error(`Не удалось открыть порт ${options.host}:${options.port}`, error.message);

@@ -191,6 +191,16 @@ loaded_r7_settings_files() {
     | sort -u
 }
 
+r7_proxy_crash_marker() {
+  grep -hm1 -E 'corrupted double-linked list|double free|malloc\(\):|free\(\):|Segmentation fault|Aborted' \
+    "$EDITOR_OUT_LOG" "$EDITOR_ERR_LOG" 2>/dev/null || true
+}
+
+local_add_variables_count() {
+  grep -hc 'cmd:  addVariables' "$EDITOR_OUT_LOG" "$EDITOR_ERR_LOG" 2>/dev/null \
+    | awk '{ total += $1 } END { print total + 0 }'
+}
+
 write_r7_diagnostics() {
   title "ДИАГНОСТИКА: Р7 НЕ ПОДКЛЮЧИЛСЯ К RTD-СЕРВИСУ"
   log "ДИАГНОСТИКА" "Система: $(uname -a)"
@@ -213,10 +223,10 @@ write_r7_diagnostics() {
   done < <(ps -u "$(id -u)" -o pid=,comm=,args= 2>/dev/null | awk 'tolower($0) ~ /desktopeditors|r7-office|r7rtd/ { print }')
 
   if command -v ss >/dev/null 2>&1; then
-    log "ДИАГНОСТИКА" "Слушающие TCP-порты RTD 1234/50251/8765/8766:"
+    log "ДИАГНОСТИКА" "TCP-соединения и слушающие порты RTD 1234/50251/8765/8766:"
     while IFS= read -r line; do
       [[ -n "$line" ]] && log "ДИАГНОСТИКА" "  $line"
-    done < <(ss -ltnp 2>/dev/null | awk 'NR == 1 || /:1234|:50251|:8765|:8766/')
+    done < <(ss -tanp 2>/dev/null | awk 'NR == 1 || /:1234|:50251|:8765|:8766/')
   fi
 
   log "ДИАГНОСТИКА" "Найденные пользовательские файлы R7RTD_settings.json:"
@@ -242,6 +252,13 @@ write_r7_diagnostics() {
   done < <(loaded_r7_settings_files)
   if [[ $found_loaded_settings -eq 0 ]]; then
     log "ДИАГНОСТИКА" "  Путь не найден в журнале запуска редактора."
+  fi
+
+  local crash_marker
+  crash_marker="$(r7_proxy_crash_marker)"
+  log "ДИАГНОСТИКА" "Команд addVariables, принятых локальным прокси Р7: $(local_add_variables_count)"
+  if [[ -n "$crash_marker" ]]; then
+    log "ДИАГНОСТИКА" "Обнаружен признак аварии R7RTDServer: $crash_marker"
   fi
 
   log "ДИАГНОСТИКА" "Файлы установленного Р7, в имени которых есть RTD:"
@@ -408,7 +425,13 @@ else
   CLIENT_STATUS=${PIPESTATUS[0]}
 
   if [[ $CLIENT_STATUS -ne 0 ]]; then
-    if [[ $CLIENT_STATUS -eq 20 ]]; then
+    CRASH_MARKER="$(r7_proxy_crash_marker)"
+    if [[ -n "$CRASH_MARKER" ]]; then
+      log "ОШИБКА" "Нативный R7RTDServer аварийно завершился во время регистрации формул."
+      log "ОШИБКА" "Перед аварией локальный прокси принял команд addVariables: $(local_add_variables_count)."
+      log "ОШИБКА" "Сообщение модуля: $CRASH_MARKER"
+      log "ОШИБКА" "Используйте тестовую книгу с ограниченным стартовым диапазоном и расширяйте его постепенно."
+    elif [[ $CLIENT_STATUS -eq 20 ]]; then
       log "ОШИБКА" "Node-сервис работает, но редактор Р7 не подключился к нему по WebSocket."
       if ps -u "$(id -u)" -o comm=,args= 2>/dev/null | grep -qi 'R7RTDServer'; then
         log "ОШИБКА" "Процесс R7RTDServer запущен, поэтому нативный модуль найден."
@@ -436,7 +459,7 @@ printf '\n'
 if [[ "${R7_RTD_NO_EDITOR:-0}" == "1" ]]; then
   log "ГОТОВО" "Автономная проверка Node-сервиса выполнена. Подключение редактора в этом режиме не проверялось."
 else
-  log "ГОТОВО" "Р7 подключился к RTD-сервису и зарегистрировал формулы. Заполнение большой таблицы может занять примерно 2 минуты."
+  log "ГОТОВО" "Р7 подключился к RTD-сервису и зарегистрировал тестовые формулы. Первые значения могут появляться примерно 2 минуты."
 fi
 if [[ "${R7_RTD_AUTO_STOP:-0}" == "1" ]]; then
   log "ИНФО" "Автоматическая проверка завершена. Сервис останавливается."

@@ -103,6 +103,7 @@ if [[ $PROBE_STATUS -ne 0 && $PROBE_STATUS -ne 124 ]]; then
 fi
 
 grep -Fq 'Подключение к ws://127.0.0.1:8765 выполнено' "$TEST_ROOT/probe.out.log"
+grep -Fq 'Получен запрос WebSocket Upgrade' "$TEST_ROOT/protocol-service.out.log"
 grep -Fq '"hash"' "$TEST_ROOT/probe.out.log"
 grep -Fq '"value"' "$TEST_ROOT/probe.out.log"
 grep -Fq 'Р7 подключился: соединений' "$TEST_ROOT/r7-client-status.out.log"
